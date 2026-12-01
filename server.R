@@ -8,6 +8,7 @@ library(shiny)
 library(plotly)
 source("SynergyCalculations.R")
 source("Make3DPlotFunctions.R")
+source("PublishedExamples.R", local = TRUE)
 
 # Sanitize errors shown in the browser. Full un-sanitized traces are still written
 # to the app log under /var/log/shiny-server/, which is where debugging should read
@@ -60,6 +61,7 @@ standardize_checkerboard_labels <- function(data) {
 }
 
 shinyServer(function(input, output, session) {
+  published <- published_example(input, output, session)
 
   for (sample_index in seq_along(SAMPLE_FILES)) {
     local({
@@ -110,6 +112,7 @@ shinyServer(function(input, output, session) {
   
   # *** Read raw data matrix from different sources ***
   dataM <- reactive({
+    if (identical(input$dataInput, "4")) return(published$current())
     if (input$dataInput == 1) {
       # Sample Data
       if (input$sampleData == 1) {
@@ -315,6 +318,11 @@ shinyServer(function(input, output, session) {
         if (!is.null(xml_labels) && nzchar(xml_labels$a) && nzchar(xml_labels$b)) labels <- xml_labels
       }
     }
+    if (identical(input$dataInput, "4")) {
+      entry <- req(published$record())
+      return(list(a = entry$a, b = entry$b, derived = TRUE,
+        axis_a = paste0(entry$a, " (", entry$unit, ")"), axis_b = paste0(entry$b, " (", entry$unit, ")")))
+    }
     labels$axis_a <- paste(labels$a, "Concentration")
     labels$axis_b <- paste(labels$b, "Concentration")
     labels
@@ -340,6 +348,9 @@ shinyServer(function(input, output, session) {
   }, ignoreInit = FALSE)
 
   effectiveDataType <- reactive({
+    if (identical(input$dataInput, "4")) {
+      return(if (req(published$record())$kind == "viability") "viability" else "inhibition_percent")
+    }
     declared <- NULL
     if (input$dataInput == 3 && !is.null(input$myData) && nzchar(trimws(input$myData))) {
       raw_text <- trimws(input$myData)
@@ -366,15 +377,15 @@ shinyServer(function(input, output, session) {
     
     shiny::validate(
       shiny::need(nrow(df) >= 2 && ncol(df) >= 2, "A checkerboard requires at least two rows and columns."),
-      shiny::need(input$ctrlRow <= nrow(df) && input$ctrlCol <= ncol(df), "Control coordinates are outside the matrix.")
+      shiny::need(identical(input$dataInput, "4") || (input$ctrlRow <= nrow(df) && input$ctrlCol <= ncol(df)), "Control coordinates are outside the matrix.")
     )
     withProgress(message = "Evaluating synergy models...", value = 0.3, {
       setProgress(message = "Executing calculations...", value = 0.6)
       common_args <- list(
         data_type = effectiveDataType(),
         use_fit = isTRUE(input$useFit),
-        control_row = if (effectiveDataType() == "viability") input$ctrlRow else 1,
-        control_col = if (effectiveDataType() == "viability") input$ctrlCol else 1,
+        control_row = if (!identical(input$dataInput, "4") && effectiveDataType() == "viability") input$ctrlRow else 1,
+        control_col = if (!identical(input$dataInput, "4") && effectiveDataType() == "viability") input$ctrlCol else 1,
         baseline_method = if (is.null(input$baselineMethod)) "none" else input$baselineMethod,
         fici_endpoint = if (is.null(input$ficiEndpoint)) 0.9 else input$ficiEndpoint / 100
       )

@@ -61,7 +61,7 @@ normalize_data <- function(xx, data_type = "viability", control_row = 1, control
   
   z <- suppressWarnings(matrix(as.numeric(as.matrix(xx)), nrow = nrow(xx),
                                ncol = ncol(xx), dimnames = dimnames(xx)))
-  if (!data_type %in% c("viability", "inhibition")) stop("Invalid data type.")
+  if (!data_type %in% c("viability", "inhibition", "inhibition_percent")) stop("Invalid data type.")
   if (!length(z) || any(!is.finite(z))) stop("Checkerboard values must all be finite and numeric.")
   if (control_row < 1 || control_row > nrow(z) || control_col < 1 || control_col > ncol(z))
     stop("Control well coordinates are outside the checkerboard.")
@@ -83,7 +83,7 @@ normalize_data <- function(xx, data_type = "viability", control_row = 1, control
     # Input is already inhibition (e.g. cell death percentage or fraction)
     # Check if values are in percent (max > 1.5)
     max_val <- max(z, na.rm = TRUE)
-    if (max_val > 1.5) {
+    if (data_type == "inhibition_percent" || max_val > 1.5) {
       inhibition <- z / 100
     } else {
       inhibition <- z

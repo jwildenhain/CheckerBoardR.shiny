@@ -1,0 +1,48 @@
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
+const base = process.env.CHECKERBOARDR_URL || "http://127.0.0.1:3867/";
+(async () => {
+  const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROME_PATH || undefined});
+  try {
+    const page = await browser.newPage();
+    page.setDefaultTimeout(75000);
+    await page.goto(new URL("catalogue/index.html",base).href);
+    assert.equal(await page.locator(".results tbody tr").count(),396);
+    await page.locator("#search").fill("tacrolimus rapamycin");
+    await page.locator("#paper").selectOption("Antagonism");
+    assert.equal(await page.locator(".results tr:visible td:first-child a").count(),1);
+    await page.locator(".results tr:visible td:first-child a").click();
+    await page.getByText("Published interaction", {exact:true}).waitFor();
+    const source = await page.getByRole("link",{name:"Download matrix CSV"}).getAttribute("href");
+    const csv = await page.request.get(new URL(source,page.url()).href);
+    assert.ok(csv.ok());
+    const sourceCsv = await csv.text();
+    const original = Number(sourceCsv.split("\n").at(-2).split(",").at(-1));
+    await page.getByRole("link",{name:"Open in CheckerBoardR"}).click();
+    const cell = page.locator("#published-editor tbody tr:last-child input:last-of-type").last();
+    const heatmap = page.locator("#ggplotPlot img");
+    await page.locator("#publishedEditor summary").click();
+    assert.equal(Number(await cell.inputValue()), original);
+    await heatmap.waitFor();
+    await page.waitForFunction(() => !document.documentElement.classList.contains("shiny-busy"));
+    const old = await heatmap.getAttribute("src");
+    await cell.fill("0.123456");
+    await page.locator("#apply-published").click();
+    await page.getByText("Session edits applied", {exact:true}).waitFor();
+    await page.waitForFunction(src => document.querySelector("#ggplotPlot img")?.src && document.querySelector("#ggplotPlot img").getAttribute("src") !== src,old);
+    await page.locator("#publishedEditor summary").click();
+    assert.equal(Number(await cell.inputValue()),0.123456);
+    const download = await page.request.get(await page.locator("#downloadPublished").getAttribute("href").then(h=>new URL(h,page.url()).href));
+    assert.ok((await download.text()).includes("0.123456"));
+    await page.locator("#resetPublished").click();
+    await page.getByText("Published measurements", {exact:true}).waitFor();
+    await page.locator("#publishedEditor summary").click();
+    assert.equal(Number(await cell.inputValue()),original);
+    await page.goto(new URL("?example=oneil-mk-1775-niraparib-ocubm-block-1",base).href);
+    await page.getByRole("heading",{name:/MK-1775 × Niraparib/}).waitFor();
+    await page.locator("#ggplotPlot img").waitFor();
+    await page.locator("#checkerboardStatsTable table").waitFor();
+    assert.equal(await page.locator(".shiny-output-error:visible").count(),0);
+    console.log("PASS: 396 entries, search and published-call filter, source CSV, viability and inhibition launches, changed heatmap, session CSV and restore");
+  } finally { await browser.close(); }
+})().catch(e=>{console.error(e);process.exit(1);});

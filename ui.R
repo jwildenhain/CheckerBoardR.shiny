@@ -30,6 +30,8 @@ shinyUI(fluidPage(
   tags$head(
     tags$link(rel = "stylesheet", href = "plotly-loading.css"),
     tags$script(src = "plotly-loading.js", defer = NA),
+    tags$script(src = "catalogue/editor.js", defer = NA),
+    tags$style("#published-editor { margin: 10px 0; } #published-editor summary { cursor:pointer; font-weight:600; } #published-editor input { width:8.5em; }"),
     tags$title("CheckerboardR — Free Drug Combination Synergy & Antagonism Calculator"),
     tags$meta(
       name = "description",
@@ -461,6 +463,7 @@ shinyUI(fluidPage(
       conditionalPanel(
         condition = "input.tabs1 == 'Data upload'",
         h4("Data Input Configuration"),
+        p(tags$a(href = "catalogue/index.html", "Browse published checkerboards")),
         radioButtons("dataInput", "Source:", list("Sample Data" = 1, "Upload File" = 2, "Paste Data" = 3)),
         
         conditionalPanel(
@@ -501,9 +504,9 @@ shinyUI(fluidPage(
         
         hr(),
         h4("Data Preprocessing"),
-        radioButtons("dataType", "Input Data Representation:",
+        conditionalPanel(condition = "input.dataInput != 4", radioButtons("dataType", "Input Data Representation:",
                      list("Cell Viability / OD (requires control normalization)" = "viability",
-                          "Normalized Inhibition / Cell Death percentage" = "inhibition")),
+                          "Normalized Inhibition / Cell Death percentage" = "inhibition"))),
 
         selectInput("baselineMethod", "Fitted baseline correction:",
                     choices = list("None (preserve current behaviour)" = "none",
@@ -515,7 +518,7 @@ shinyUI(fluidPage(
         helpText("FICI uses the lowest tested single-agent concentrations and combination wells reaching this endpoint."),
         
         conditionalPanel(
-          condition = "input.dataType == 'viability'",
+          condition = "input.dataInput != 4 && input.dataType == 'viability'",
           h5("Control Well Coordinates:"),
           numericInput("ctrlRow", "Control Row (1-indexed):", value = 1, min = 1),
           numericInput("ctrlCol", "Control Column (1-indexed):", value = 1, min = 1)
@@ -600,6 +603,7 @@ shinyUI(fluidPage(
         tabPanel("About",
                  h3("Welcome to CheckerboardR Synergy Calculator"),
                  p("Analyze drug combinations and perform checkerboard synergy calculations. CheckerboardR accepts cell viability or optical density (OD) matrices and evaluates synergistic, indifferent, or antagonistic interactions for antibiotic, antifungal, and anticancer studies."),
+                 p(tags$a(href = "catalogue/index.html", "Explore the published drug combination catalogue")),
                  h4("Key Features"),
                  tags$ul(
                    tags$li("Calculates the fractional inhibitory concentration index (FICI/ΣFIC) at a selectable inhibition endpoint, alongside HSA, Bliss, Loewe, ZIP, and consensus response-surface models."),
@@ -632,6 +636,7 @@ shinyUI(fluidPage(
         ),
         
         tabPanel("Data visualization",
+                 conditionalPanel(condition = "input.dataInput == 4", uiOutput("publishedEditor")),
                  div(style = "margin-bottom: 20px;",
                      downloadButton("downloadPlotPDF", "Download PDF Vector"),
                      downloadButton("downloadPlotSVG", "Download SVG Vector"),

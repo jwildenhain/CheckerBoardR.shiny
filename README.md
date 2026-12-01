@@ -10,6 +10,20 @@ TyersChem2 development deployment: http://checkerboardr.198.58.117.28.nip.io/
 ![CheckerBoardR 3D Plotly Synergy Surface](screenshot_3d_plotly.png)
 ![CheckerBoardR 2D Bliss Synergy Heatmap](https://raw.githubusercontent.com/wiki/jwildenhain/CheckerBoardR.shiny/images/plot-2d-heatmap.png)
 
+## Published checkerboards
+
+The [production catalogue](https://checkerboardr.chemgrid.org/catalogue/index.html) contains 396 dose-response matrices from five experimental studies. Search by compound, cell line, author, published interaction, or recalculated Bliss result. Each page links the original paper and source data, describes the assay and extraction, and offers a CSV and a preloaded CheckerBoardR visualization. **Edit measurements** changes a session copy and recalculates the plots.
+
+The catalogue averages Bliss deviations over the wells where both drugs are present and displays the result in percentage points. The Shiny summary also reports a whole-grid mean on the fraction scale. Published classifications retain the original authors’ reference model.
+
+To reproduce the checked-in pages, run these from the application root with Python 3.9+, NumPy, openpyxl and Rscript installed. The extractor verifies source-file hashes before processing.
+
+```sh
+python3 catalogue/extract.py /tmp/checkerboardr-sources
+python3 catalogue/render.py
+Rscript tests/catalogue_data.R
+```
+
 ## Documentation
 
 The built-in [CheckerBoardR GitHub Wiki](https://github.com/jwildenhain/CheckerBoardR.shiny/wiki) contains the complete user and scientific documentation:
