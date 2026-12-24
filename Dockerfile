@@ -1,8 +1,18 @@
-# Use the official lightweight rocker shiny image
+# Use the official rocker shiny image
 FROM rocker/shiny:latest
 
-# Install required R packages
-RUN R -e "install.packages(c('plotly', 'ggplot2', 'RColorBrewer', 'jsonlite', 'xml2', 'readxl'), repos='https://cloud.r-project.org/')"
+# System dependencies for xml2, plotly, Cairo PDF/EPS/SVG exports, and health checks
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    libcairo2-dev \
+    libcurl4-openssl-dev \
+    libssl-dev \
+    libxml2-dev \
+    libxt-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install required R packages (use image default binary repo when available)
+RUN R -e "install.packages(c('plotly', 'ggplot2', 'RColorBrewer', 'jsonlite', 'xml2', 'readxl'), Ncpus = 4)"
 
 # Remove default Shiny apps
 RUN rm -rf /srv/shiny-server/*
@@ -15,6 +25,9 @@ RUN chown -R shiny:shiny /srv/shiny-server/
 
 # Expose the shiny server port
 EXPOSE 3838
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD curl -fsS http://127.0.0.1:3838/ >/dev/null || exit 1
 
 # Run the Shiny server
 CMD ["/usr/bin/shiny-server"]

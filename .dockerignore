@@ -1,0 +1,12 @@
+.git
+.gitignore
+.Rproj.user
+.Rhistory
+.RData
+node_modules
+test-results
+tests
+__pycache__
+catalogue/__pycache__
+*.pyc
+package-lock.json
