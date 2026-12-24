@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+title: "CheckerBoardR: Multi-Model Drug Combination Synergy, Antagonism, and FICI Analysis Portal"
+message: "If you use CheckerBoardR in your research, please cite it using these metadata."
+type: software
+authors:
+  - family-names: Wildenhain
+    given-names: Jan
+repository-code: "https://github.com/jwildenhain/CheckerBoardR.shiny"
+url: "https://checkerboardr.chemgrid.org/"
+license: MIT
+version: "2.1.5"
+date-released: "2026-12-24"
+abstract: >-
+  CheckerBoardR is an open-source R Shiny web portal, curated checkerboard
+  catalogue, and Model Context Protocol (MCP) service for analyzing drug
+  combination checkerboard assays across antimicrobial, antifungal, and cancer
+  studies. It calculates endpoint-based fractional inhibitory concentration
+  indices (FICI / Sigma-FIC) alongside HSA, Bliss, Loewe, ZIP, and conservative
+  consensus response-surface models with 4-parameter logistic (4PL) curve
+  fitting, replicate bootstrapping, and publication-ready vector exports.
+keywords:
+  - drug-synergy
+  - checkerboard-assay
+  - fici
+  - bliss-independence
+  - loewe-additivity
+  - zip-synergy
+  - hsa
+  - dose-response
+  - r-shiny
+  - mcp-server

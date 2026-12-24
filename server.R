@@ -77,6 +77,11 @@ shinyServer(function(input, output, session) {
     })
   }
   
+  # Quick-start button on About/News/FAQ sidebar switches directly to live visualization
+  observeEvent(input$launchVisualization, {
+    updateTabsetPanel(session, "tabs1", selected = "Data visualization")
+  })
+
   # Reactive handler to clear text input field
   observe({
     if (input$clearText_button == 0) return()
@@ -518,6 +523,10 @@ shinyServer(function(input, output, session) {
       } else if (input$plotEngine == "1d_curves") {
         p <- ggplot_single_agent_fits(res, input$themePreset)
         print(p)
+      } else if (input$plotEngine == "2d_isobologram") {
+        p <- ggplot_isobologram(res, input$themePreset, input$myTitle,
+                                flip_x = isTRUE(input$flipDataX), flip_y = isTRUE(input$flipDataY))
+        print(p)
       } else {
         # Fallback Base R 3D view
         raw_plot(
@@ -627,6 +636,44 @@ shinyServer(function(input, output, session) {
     table
   })
 
+  output$methodsSnippet <- renderText({
+    res <- synergyResults()
+    req(res)
+    selected <- select_analysis_matrix(res, input$synergyModel, input$plotValue)
+    scores <- selected$matrix
+    condition_a <- if (!is.null(res$condition_A)) res$condition_A else "Drug A"
+    condition_b <- if (!is.null(res$condition_B)) res$condition_B else "Drug B"
+    fici_clause <- if (is.finite(res$FICI$minimum)) {
+      sprintf("Minimum FICI (Sigma-FIC) at the %.0f%% inhibition endpoint was %.3f (%s).",
+              100 * res$FICI$endpoint, res$FICI$minimum, tolower(res$FICI$interpretation))
+    } else {
+      sprintf("Minimum FICI was not calculable at the %.0f%% inhibition endpoint because at least one single agent did not reach the threshold.",
+              100 * res$FICI$endpoint)
+    }
+    fit_clause <- if (isTRUE(input$useFit)) {
+      "Single-agent dose-response curves were fitted with a 4-parameter logistic (4PL) Hill model with monotonic linear interpolation fallback."
+    } else {
+      "Single-agent responses were evaluated directly using monotonic linear interpolation."
+    }
+    rep_clause <- if (isTRUE(res$replicate_count > 1)) {
+      sprintf(" Across %d independent replicates, uncertainty was estimated via %d bootstrap resamples.",
+              res$replicate_count, res$bootstrap_iterations)
+    } else {
+      ""
+    }
+    sprintf(
+      paste0(
+        "Drug combination effects between %s and %s were analyzed using CheckerBoardR v2.1.5 ",
+        "(https://checkerboardr.chemgrid.org/; https://github.com/jwildenhain/CheckerBoardR.shiny). ",
+        "%s Combination interaction landscapes were quantified with the %s model ",
+        "(grid mean %.3f; peak %.3f; minimum %.3f; baseline correction: %s). %s%s"
+      ),
+      condition_a, condition_b, fit_clause, input$synergyModel,
+      mean(scores, na.rm = TRUE), max(scores, na.rm = TRUE), min(scores, na.rm = TRUE),
+      res$baseline_method, fici_clause, rep_clause
+    )
+  })
+
   output$downloadMatrixCSV <- downloadHandler(
     filename = function() paste0("CheckerboardR_score_reference_matrices_", Sys.Date(), ".csv"),
     content = function(file) {
@@ -654,6 +701,10 @@ shinyServer(function(input, output, session) {
         print(p)
       } else if (input$plotEngine == "1d_curves") {
         p <- ggplot_single_agent_fits(res, input$themePreset)
+        print(p)
+      } else if (input$plotEngine == "2d_isobologram") {
+        p <- ggplot_isobologram(res, input$themePreset, input$myTitle,
+                                flip_x = isTRUE(input$flipDataX), flip_y = isTRUE(input$flipDataY))
         print(p)
       } else {
         raw_plot(res, input$synergyModel, theme_preset = input$themePreset,
@@ -686,6 +737,10 @@ shinyServer(function(input, output, session) {
       } else if (input$plotEngine == "1d_curves") {
         p <- ggplot_single_agent_fits(res, input$themePreset)
         print(p)
+      } else if (input$plotEngine == "2d_isobologram") {
+        p <- ggplot_isobologram(res, input$themePreset, input$myTitle,
+                                flip_x = isTRUE(input$flipDataX), flip_y = isTRUE(input$flipDataY))
+        print(p)
       } else {
         raw_plot(res, input$synergyModel, theme_preset = input$themePreset,
                  theta = input$plotlyTheta, phi = input$plotlyPhi,
@@ -716,6 +771,10 @@ shinyServer(function(input, output, session) {
         print(p)
       } else if (input$plotEngine == "1d_curves") {
         p <- ggplot_single_agent_fits(res, input$themePreset)
+        print(p)
+      } else if (input$plotEngine == "2d_isobologram") {
+        p <- ggplot_isobologram(res, input$themePreset, input$myTitle,
+                                flip_x = isTRUE(input$flipDataX), flip_y = isTRUE(input$flipDataY))
         print(p)
       } else {
         raw_plot(res, input$synergyModel, theme_preset = input$themePreset,

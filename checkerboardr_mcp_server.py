@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 import sys
+import csv
 import json
 import math
 import os
+import re
 import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
@@ -55,6 +57,55 @@ def parse_xml_payload(xml_str):
         "settings": settings
     }
 
+def _parse_conc(label):
+    cleaned = re.sub(r"[^0-9eE.+-]", "", str(label).strip())
+    return float(cleaned) if cleaned else 0.0
+
+def _derive_names_from_filename(input_path):
+    stem = os.path.splitext(os.path.basename(input_path))[0]
+    tokens = [t for t in stem.split("_") if t]
+    if len(tokens) >= 2:
+        fmt = lambda s: re.sub(r"[-.]+", " ", s).strip().title()
+        return fmt(tokens[0]), fmt(tokens[1])
+    return "Drug A", "Drug B"
+
+def parse_delimited_file(input_path, drug_a=None, drug_b=None, data_type="viability", settings=None):
+    if not isinstance(input_path, str) or not input_path.strip() or not os.path.isabs(input_path):
+        raise ValueError("input_path must be a non-empty absolute path to a CSV/TSV/TAB file")
+    if not os.path.isfile(input_path):
+        raise ValueError(f"input_path does not exist: {input_path}")
+    with open(input_path, "r", encoding="utf-8-sig", newline="") as fh:
+        sample = fh.read(4096)
+        fh.seek(0)
+        ext = os.path.splitext(input_path)[1].lower()
+        if ext in {".tab", ".tsv"} or "\t" in sample.splitlines()[0]:
+            delimiter = "\t"
+        elif ";" in sample.splitlines()[0] and "," not in sample.splitlines()[0]:
+            delimiter = ";"
+        else:
+            delimiter = ","
+        rows = [row for row in csv.reader(fh, delimiter=delimiter) if any(cell.strip() for cell in row)]
+    if len(rows) < 3 or len(rows[0]) < 3:
+        raise ValueError("Delimited checkerboard file must include a concentration header row, concentration first column, and at least a 2x2 numeric grid")
+    concentrations_a = [_parse_conc(cell) for cell in rows[0][1:]]
+    concentrations_b = []
+    matrix = []
+    for row in rows[1:]:
+        if len(row) < len(concentrations_a) + 1:
+            raise ValueError("Inconsistent column count in delimited checkerboard file")
+        concentrations_b.append(_parse_conc(row[0]))
+        matrix.append([float(cell.strip()) for cell in row[1:len(concentrations_a) + 1]])
+    inferred_a, inferred_b = _derive_names_from_filename(input_path)
+    return {
+        "drug_a": drug_a or inferred_a,
+        "drug_b": drug_b or inferred_b,
+        "concentrations_a": concentrations_a,
+        "concentrations_b": concentrations_b,
+        "data_type": data_type,
+        "matrix": matrix,
+        "settings": settings or {}
+    }
+
 def execute_synergy_R(params, output_path):
     drug_a = params.get("drug_a", "Drug A")
     drug_b = params.get("drug_b", "Drug B")
@@ -63,26 +114,62 @@ def execute_synergy_R(params, output_path):
     matrix = params.get("matrix", [])
     data_type = params.get("data_type", "viability")
     
-    settings = params.get("settings", {})
+    settings = params.get("settings", {}) or {}
     synergy_model = settings.get("synergy_model", "Bliss")
     plot_engine = settings.get("plot_engine", "2d_ggplot")
     theme_preset = settings.get("theme_preset", "Nature")
     orientation = settings.get("orientation", "synergism")
+    baseline_method = settings.get("baseline_method", "none")
+    fici_endpoint = settings.get("fici_endpoint", 0.9)
+    theta = settings.get("theta", -60)
+    phi = settings.get("phi", 30)
+    use_fit = settings.get("use_fit", True)
+    flip_x = settings.get("flip_x", False)
+    flip_y = settings.get("flip_y", False)
+    flip_z = settings.get("flip_z", False)
 
-    allowed = {"data_type": {"viability", "inhibition"}, "synergy_model": {"Data", "HSA", "Bliss", "Loewe", "ZIP", "Consensus"}, "plot_engine": {"2d_ggplot", "1d_curves", "3d_base"}, "theme_preset": {"Nature", "Science", "The Economist", "Financial Times"}, "orientation": {"synergism", "antagonism"}}
-    chosen = {"data_type": data_type, "synergy_model": synergy_model, "plot_engine": plot_engine, "theme_preset": theme_preset, "orientation": orientation}
+    allowed = {
+        "data_type": {"viability", "inhibition"},
+        "synergy_model": {"Data", "HSA", "Bliss", "Loewe", "ZIP", "Consensus"},
+        "plot_engine": {"2d_ggplot", "1d_curves", "2d_isobologram", "3d_base"},
+        "theme_preset": {"Nature", "Science", "The Economist", "Financial Times"},
+        "orientation": {"synergism", "antagonism"},
+        "baseline_method": {"none", "negative", "all"},
+    }
+    chosen = {
+        "data_type": data_type,
+        "synergy_model": synergy_model,
+        "plot_engine": plot_engine,
+        "theme_preset": theme_preset,
+        "orientation": orientation,
+        "baseline_method": baseline_method,
+    }
     if any(value not in allowed[key] for key, value in chosen.items()):
         raise ValueError("Unsupported analysis setting")
+    if any(not isinstance(flag, bool) for flag in (use_fit, flip_x, flip_y, flip_z)):
+        raise ValueError("Boolean analysis settings must be true or false")
+    if isinstance(fici_endpoint, bool) or not isinstance(fici_endpoint, (int, float)) or not math.isfinite(fici_endpoint) or not (0 < float(fici_endpoint) <= 1.0):
+        raise ValueError("fici_endpoint must be a finite number in (0, 1]")
+    if any(isinstance(ang, bool) or not isinstance(ang, (int, float)) or not math.isfinite(ang) for ang in (theta, phi)):
+        raise ValueError("theta and phi must be finite numbers")
+    if not (-90 <= float(phi) <= 90):
+        raise ValueError("phi must be between -90 and 90 degrees")
     if len(conc_a) < 2 or len(conc_b) < 2 or len(matrix) != len(conc_b) or any(len(row) != len(conc_a) for row in matrix):
         raise ValueError("Matrix dimensions must match concentration vectors")
     numeric_values = conc_a + conc_b + [value for row in matrix for value in row]
     if any(isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) for value in numeric_values):
         raise ValueError("Concentrations and matrix values must be numeric")
+    r_drug_a = json.dumps(drug_a)
+    r_drug_b = json.dumps(drug_b)
     r_data_type, r_model, r_engine = map(json.dumps, (data_type, synergy_model, plot_engine))
-    r_theme, r_orientation = map(json.dumps, (theme_preset, orientation))
+    r_theme, r_orientation, r_baseline = map(json.dumps, (theme_preset, orientation, baseline_method))
     r_title = json.dumps(f"{drug_a} + {drug_b} Synergy")
     r_output_path = json.dumps(output_path)
     r_project_root = json.dumps(os.path.dirname(os.path.abspath(__file__)))
+    r_use_fit = "TRUE" if use_fit else "FALSE"
+    r_flip_x = "TRUE" if flip_x else "FALSE"
+    r_flip_y = "TRUE" if flip_y else "FALSE"
+    r_flip_z = "TRUE" if flip_z else "FALSE"
     
     # Flatten matrix
     flat_matrix = []
@@ -107,10 +194,14 @@ xx <- as.data.frame(xx)
 res <- calculate_synergy(
   xx, 
   data_type = {r_data_type},
-  use_fit = TRUE, 
+  use_fit = {r_use_fit}, 
   control_row = 1, 
-  control_col = 1
+  control_col = 1,
+  baseline_method = {r_baseline},
+  fici_endpoint = {float(fici_endpoint)}
 )
+res$condition_A <- {r_drug_a}
+res$condition_B <- {r_drug_b}
 
 # Output summary stats
 scores <- if ({r_model} == "Data") res$raw_inhibition else res[[{r_model}]]$scores
@@ -130,13 +221,18 @@ cat("STATS_END\\n")
 # Render plot
 png({r_output_path}, width = 800, height = 600, res = 120)
 if ({r_engine} == "2d_ggplot") {{
-  p <- ggplot_synergy_heatmap(res, {r_model}, {r_orientation}, {r_theme}, {r_title})
+  p <- ggplot_synergy_heatmap(res, {r_model}, {r_orientation}, {r_theme}, {r_title},
+                              flip_x = {r_flip_x}, flip_y = {r_flip_y}, flip_z = {r_flip_z})
   print(p)
 }} else if ({r_engine} == "1d_curves") {{
   p <- ggplot_single_agent_fits(res, {r_theme})
   print(p)
+}} else if ({r_engine} == "2d_isobologram") {{
+  p <- ggplot_isobologram(res, {r_theme}, {r_title}, flip_x = {r_flip_x}, flip_y = {r_flip_y})
+  print(p)
 }} else {{
-  raw_plot(res, {r_model}, {r_theme}, theta = -60, phi = 30)
+  raw_plot(res, {r_model}, {r_theme}, theta = {float(theta)}, phi = {float(phi)},
+           flip_x = {r_flip_x}, flip_y = {r_flip_y}, flip_z = {r_flip_z})
 }}
 dev.off()
 """
@@ -218,7 +314,7 @@ def main():
                         "tools": [
                             {
                                 "name": "calculate_synergy_mcp",
-                                "description": "Loads a structured drug combination payload (JSON or XML), calculates FICI plus HSA/Bliss/Loewe/ZIP/Consensus interactions using the R backend, and saves the rendered plot as an image.",
+                                "description": "Loads a structured drug combination payload (JSON or XML), calculates FICI plus HSA/Bliss/Loewe/ZIP/Consensus interactions using the R backend, and saves the rendered plot (2d_ggplot, 1d_curves, 2d_isobologram, or 3d_base with optional theta/phi) as a PNG image.",
                                 "inputSchema": {
                                     "type": "object",
                                     "properties": {
@@ -238,6 +334,35 @@ def main():
                                     },
                                     "required": ["data_format", "data_content", "output_path"]
                                 }
+                            },
+                            {
+                                "name": "calculate_synergy_from_csv",
+                                "description": "Reads a local CSV, TSV, or TAB checkerboard file directly by absolute path, computes FICI plus HSA/Bliss/Loewe/ZIP/Consensus synergy metrics via R, and saves a rendered PNG plot.",
+                                "inputSchema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "input_path": {
+                                            "type": "string",
+                                            "description": "Absolute path to a CSV, TSV, or TAB checkerboard file with concentrations in the header row and first column"
+                                        },
+                                        "output_path": {
+                                            "type": "string",
+                                            "description": "Absolute path where the resulting PNG plot image should be saved"
+                                        },
+                                        "drug_a": {"type": "string", "description": "Optional name for column drug (Drug A)"},
+                                        "drug_b": {"type": "string", "description": "Optional name for row drug (Drug B)"},
+                                        "data_type": {"type": "string", "enum": ["viability", "inhibition"], "default": "viability"},
+                                        "synergy_model": {"type": "string", "enum": ["Data", "HSA", "Bliss", "Loewe", "ZIP", "Consensus"], "default": "Bliss"},
+                                        "plot_engine": {"type": "string", "enum": ["2d_ggplot", "1d_curves", "2d_isobologram", "3d_base"], "default": "2d_ggplot"},
+                                        "theme_preset": {"type": "string", "enum": ["Nature", "Science", "The Economist", "Financial Times"], "default": "Nature"},
+                                        "orientation": {"type": "string", "enum": ["synergism", "antagonism"], "default": "synergism"},
+                                        "fici_endpoint": {"type": "number", "description": "Fractional inhibition endpoint in (0, 1], default 0.9"},
+                                        "baseline_method": {"type": "string", "enum": ["none", "negative", "all"], "default": "none"},
+                                        "theta": {"type": "number", "description": "3D azimuth rotation angle in degrees (default -60)"},
+                                        "phi": {"type": "number", "description": "3D elevation angle in [-90, 90] degrees (default 30)"}
+                                    },
+                                    "required": ["input_path", "output_path"]
+                                }
                             }
                         ]
                     }
@@ -250,25 +375,41 @@ def main():
                 tool_name = params.get("name")
                 arguments = params.get("arguments", {})
                 
-                if tool_name == "calculate_synergy_mcp":
+                if tool_name in {"calculate_synergy_mcp", "calculate_synergy_from_csv"}:
                     try:
-                        data_format = arguments.get("data_format")
-                        data_content = arguments.get("data_content")
                         requested_output = arguments.get("output_path")
-                        if data_format not in {"json", "xml"}:
-                            raise ValueError("data_format must be 'json' or 'xml'")
-                        if not isinstance(data_content, str) or not data_content.strip():
-                            raise ValueError("data_content must be a non-empty string")
                         if not isinstance(requested_output, str) or not requested_output.strip():
                             raise ValueError("output_path must be a non-empty absolute PNG path")
                         output_path = os.path.abspath(requested_output)
                         if not os.path.isabs(requested_output) or not output_path.lower().endswith(".png"):
                             raise ValueError("output_path must be an absolute path ending in .png")
                         os.makedirs(os.path.dirname(output_path), exist_ok=True)
-                        if data_format == "json":
-                            parsed_data = json.loads(data_content)
+                        if tool_name == "calculate_synergy_mcp":
+                            data_format = arguments.get("data_format")
+                            data_content = arguments.get("data_content")
+                            if data_format not in {"json", "xml"}:
+                                raise ValueError("data_format must be 'json' or 'xml'")
+                            if not isinstance(data_content, str) or not data_content.strip():
+                                raise ValueError("data_content must be a non-empty string")
+                            if data_format == "json":
+                                parsed_data = json.loads(data_content)
+                            else:
+                                parsed_data = parse_xml_payload(data_content)
                         else:
-                            parsed_data = parse_xml_payload(data_content)
+                            csv_settings = {
+                                k: arguments[k]
+                                for k in ("synergy_model", "plot_engine", "theme_preset", "orientation",
+                                          "fici_endpoint", "baseline_method", "theta", "phi",
+                                          "use_fit", "flip_x", "flip_y", "flip_z")
+                                if k in arguments and arguments[k] is not None
+                            }
+                            parsed_data = parse_delimited_file(
+                                input_path=arguments.get("input_path"),
+                                drug_a=arguments.get("drug_a"),
+                                drug_b=arguments.get("drug_b"),
+                                data_type=arguments.get("data_type", "viability"),
+                                settings=csv_settings
+                            )
                             
                         stats = execute_synergy_R(parsed_data, output_path)
                         
@@ -276,12 +417,13 @@ def main():
                             f"Success! Synergy plot generated and saved to: {output_path}\n\n"
                             f"=== Computed Synergy Summary ===\n"
                             f"Drug A: {parsed_data.get('drug_a')} | Drug B: {parsed_data.get('drug_b')}\n"
-                            f"Reference Model: {parsed_data.get('settings', {}).get('synergy_model')}\n"
+                            f"Reference Model: {parsed_data.get('settings', {}).get('synergy_model', 'Bliss')}\n"
                             f"Max Synergy: {stats.get('max_synergy')}\n"
                             f"Max Antagonism: {stats.get('min_synergy')}\n"
                             f"Mean Grid Score: {stats.get('mean_synergy')}\n"
                             f"Minimum FICI: {stats.get('minimum_fici')}\n"
                             f"FICI Interpretation: {stats.get('fici_interpretation')}\n"
+                            f"FICI Endpoint: {stats.get('fici_endpoint')}\n"
                             f"Drug A IC50 (Fitted 4PL): {stats.get('drug_a_ic50')}\n"
                             f"Drug B IC50 (Fitted 4PL): {stats.get('drug_b_ic50')}\n"
                         )

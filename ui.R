@@ -31,7 +31,8 @@ shinyUI(fluidPage(
     tags$link(rel = "stylesheet", href = "plotly-loading.css"),
     tags$script(src = "plotly-loading.js", defer = NA),
     tags$script(src = "catalogue/editor.js", defer = NA),
-    tags$style("#published-editor { margin: 10px 0; } #published-editor summary { cursor:pointer; font-weight:600; } #published-editor input { width:8.5em; }"),
+    tags$script(src = "copy-methods.js", defer = NA),
+    tags$style("#published-editor { margin: 10px 0; } #published-editor summary { cursor:pointer; font-weight:600; } #published-editor input { width:8.5em; } .quickstart-links { list-style:none; padding:0; margin:14px 0 0; display:grid; gap:10px; } .quickstart-links a { display:block; padding:10px 12px; border-radius:10px; background:rgba(255,255,255,0.92); border:1px solid #cbd5e1; color:#0f172a; font-weight:600; text-decoration:none; transition:border-color 0.15s ease, background 0.15s ease; } .quickstart-links a:hover, .quickstart-links a:focus-visible { border-color:#0284c7; background:#f0f9ff; color:#0369a1; } .quickstart-links small { display:block; font-weight:400; color:#475569; margin-top:2px; } .methods-box { background:#f8fafc; border:1px solid #cbd5e1; border-radius:12px; padding:16px; } .methods-header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; } .copy-wrap { display:inline-flex; align-items:center; gap:8px; } .copy-methods-btn { min-inline-size:44px; min-block-size:38px; padding:6px 14px; border-radius:8px; border:1px solid #0284c7; background:#0284c7; color:#ffffff; font-weight:600; cursor:pointer; } .copy-methods-btn:hover, .copy-methods-btn:focus-visible { background:#0369a1; outline:2px solid #0284c7; outline-offset:2px; } .copy-tip { font-size:13px; font-weight:600; color:#047857; opacity:0; transition:opacity 0.18s ease; } .copy-methods-btn[data-copied] + .copy-tip { opacity:1; color:#047857; } .copy-methods-btn[data-failed] + .copy-tip { opacity:1; color:#b91c1c; } #methodsSnippet { white-space:pre-wrap; word-break:normal; overflow-wrap:break-word; font-family:inherit; margin:0; font-size:13.5px; line-height:1.55; color:#1e293b; background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:12px; } @media (prefers-reduced-motion: reduce) { .copy-tip, .quickstart-links a { transition:none; } }"),
     tags$title("CheckerboardR — Free Drug Combination Synergy & Antagonism Calculator"),
     tags$meta(
       name = "description",
@@ -459,6 +460,32 @@ shinyUI(fluidPage(
   
   sidebarLayout(
     sidebarPanel(
+      # Quick-start panel on About, News, and FAQ tabs (prevents empty sidebar on first load)
+      conditionalPanel(
+        condition = "input.tabs1 != 'Data upload' && input.tabs1 != 'Data visualization'",
+        h4("Quick Start"),
+        p(style = "font-size:13.5px; color:#475569; margin-bottom:14px;",
+          "Jump straight into a preloaded synergy matrix, run a fast FICI check, or browse 396 published datasets."),
+        actionButton("launchVisualization", "Open Live Synergy Plot →",
+                     class = "btn btn-primary",
+                     style = "width:100%; font-weight:600; padding:10px 14px; border-radius:10px; background:linear-gradient(135deg,#0ea5e9,#0284c7); border:none;"),
+        tags$ul(
+          class = "quickstart-links",
+          tags$li(tags$a(href = "catalogue/index.html",
+                         "Published Checkerboards (396)",
+                         tags$small("Search yeast & cancer drug pairs from 5 studies"))),
+          tags$li(tags$a(href = "fici-calculator.html",
+                         "Instant FICI Quick Calculator",
+                         tags$small("Zero-wait ΣFIC calculation for MIC pairs"))),
+          tags$li(tags$a(href = "checkerboard-synergy-guide.html",
+                         "Checkerboard Synergy Guide",
+                         tags$small("How to interpret FICI, HSA, Bliss, Loewe & ZIP"))),
+          tags$li(tags$a(href = "https://github.com/jwildenhain/CheckerBoardR.shiny/wiki",
+                         target = "_blank", rel = "noopener",
+                         "Documentation & MCP Wiki",
+                         tags$small("Algorithms, vector export, and AI assistant setup")))
+        )
+      ),
       # Controls for Data Upload Tab
       conditionalPanel(
         condition = "input.tabs1 == 'Data upload'",
@@ -563,6 +590,7 @@ shinyUI(fluidPage(
                     choices = list("2D Heatmap (ggplot2 Contoured)" = "2d_ggplot",
                                    "3D Surface (Interactive Plotly)" = "3d_plotly",
                                    "1D Single-Agent Fit Curves" = "1d_curves",
+                                   "2D Isobologram (MIC / Endpoint Contour)" = "2d_isobologram",
                                    "3D Static Fallback (Base R)" = "3d_base")),
         
         selectInput("themePreset", "Publication Style Theme:",
@@ -603,7 +631,11 @@ shinyUI(fluidPage(
         tabPanel("About",
                  h3("Welcome to CheckerboardR Synergy Calculator"),
                  p("Analyze drug combinations and perform checkerboard synergy calculations. CheckerboardR accepts cell viability or optical density (OD) matrices and evaluates synergistic, indifferent, or antagonistic interactions for antibiotic, antifungal, and anticancer studies."),
-                 p(tags$a(href = "catalogue/index.html", "Explore the published drug combination catalogue")),
+                 p(tags$a(href = "catalogue/index.html", "Explore the 396-matrix published drug combination catalogue"),
+                   " · ",
+                   tags$a(href = "fici-calculator.html", "Instant FICI quick calculator"),
+                   " · ",
+                   tags$a(href = "checkerboard-synergy-guide.html", "Synergy interpretation guide")),
                  h4("Key Features"),
                  tags$ul(
                    tags$li("Calculates the fractional inhibitory concentration index (FICI/ΣFIC) at a selectable inhibition endpoint, alongside HSA, Bliss, Loewe, ZIP, and consensus response-surface models."),
@@ -673,7 +705,27 @@ shinyUI(fluidPage(
                  ),
                  plotOutput("barometerPlot", height = "330px"),
                  div(style = "overflow-x: auto; background-color: #ffffff; border-radius: 12px; padding: 12px; border: 1px solid rgba(226, 232, 240, 0.8);",
-                     tableOutput("barometerTable"))
+                     tableOutput("barometerTable")),
+                 br(),
+                 div(
+                   class = "methods-box",
+                   div(
+                     class = "methods-header",
+                     h4(style = "margin:0;", "Ready-to-Cite Methods Paragraph"),
+                     tags$span(
+                       class = "copy-wrap",
+                       tags$button(
+                         type = "button",
+                         class = "copy-methods-btn",
+                         command = "--copy",
+                         commandfor = "methodsSnippet",
+                         "Copy Methods Text"
+                       ),
+                       tags$span(class = "copy-tip", role = "status")
+                     )
+                   ),
+                   textOutput("methodsSnippet", container = tags$pre)
+                 )
         ),
         
         tabPanel("News",
@@ -730,7 +782,7 @@ shinyUI(fluidPage(
                  p(HTML("A: CheckerBoardR.shiny includes an stdio-based Python MCP server (<code>checkerboardr_mcp_server.py</code>). ",
                         "This lets AI assistants (like Claude, Cursor, or Antigravity) programmatically call the synergy calculation engine ",
                         "and save rendered synergy graphs directly to your drive using R. Add the following to your MCP client config file:")),
-                 pre("{\n  \"mcpServers\": {\n    \"checkerboardr-mcp\": {\n      \"command\": \"python3\",\n      \"args\": [\n        \"/home/jw/Source/CheckerBoardR.shiny/checkerboardr_mcp_server.py\"\n      ]\n    }\n  }\n}"),
+                 pre("{\n  \"mcpServers\": {\n    \"checkerboardr-mcp\": {\n      \"command\": \"python3\",\n      \"args\": [\n        \"/path/to/CheckerBoardR.shiny/checkerboardr_mcp_server.py\"\n      ]\n    }\n  }\n}"),
                  br(),
                  h5("Q: How should the standard delimited matrix rows and columns look?"),
                  p(HTML("A: When using raw files, the file must include a header row containing the concentration levels for Drug A (e.g. <code>0uM, 0.25uM, 0.5uM</code>) ",

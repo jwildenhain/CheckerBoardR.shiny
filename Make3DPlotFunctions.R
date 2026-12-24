@@ -439,6 +439,129 @@ ggplot_synergy_barometer <- function(data_list, row_index, column_index, theme_p
     theme_cfg$theme
 }
 
+ggplot_isobologram <- function(data_list, theme_preset = "Nature", title = "", flip_x = FALSE, flip_y = FALSE) {
+  condition_labels <- get_condition_plot_labels(data_list)
+  theme_cfg <- get_theme_palette(theme_preset, is_divergent = FALSE)
+  inh <- data_list$adjusted_inhibition
+  conc_a <- extract_concentration(colnames(inh))
+  conc_b <- extract_concentration(rownames(inh))
+
+  endpoint <- if (!is.null(data_list$FICI$endpoint) && is.finite(data_list$FICI$endpoint)) {
+    data_list$FICI$endpoint
+  } else {
+    0.9
+  }
+  endpoint_pct <- round(100 * endpoint, 1)
+
+  grid <- expand.grid(row = seq_len(nrow(inh)), col = seq_len(ncol(inh)))
+  grid$ConcA <- conc_a[grid$col]
+  grid$ConcB <- conc_b[grid$row]
+  grid$Inhibition <- as.numeric(inh)
+  grid$Reached <- grid$Inhibition >= endpoint
+  grid$Status <- ifelse(grid$Reached,
+                        paste0("≥ ", endpoint_pct, "% inhibition"),
+                        paste0("< ", endpoint_pct, "% inhibition"))
+
+  # Reference additivity anchors: prefer FICI endpoint MICs, fall back to fitted EC50s
+  ref_a <- if (!is.null(data_list$FICI$mic_A) && is.finite(data_list$FICI$mic_A)) data_list$FICI$mic_A else NA_real_
+  ref_b <- if (!is.null(data_list$FICI$mic_B) && is.finite(data_list$FICI$mic_B)) data_list$FICI$mic_B else NA_real_
+  anchor_label <- sprintf("Additivity line (MIC at %s%%)", endpoint_pct)
+  if (!is.finite(ref_a) || !is.finite(ref_b)) {
+    if (!is.null(data_list$single_fit_A) && !is.null(data_list$single_fit_B) &&
+        is.finite(data_list$single_fit_A[3]) && is.finite(data_list$single_fit_B[3])) {
+      ref_a <- data_list$single_fit_A[3]
+      ref_b <- data_list$single_fit_B[3]
+      anchor_label <- "Additivity line (4PL EC50)"
+    }
+  }
+
+  plot_title <- if (!is.null(title) && nzchar(trimws(title))) {
+    title
+  } else {
+    paste0(condition_labels$a, " × ", condition_labels$b, " Isobologram (", endpoint_pct, "% endpoint)")
+  }
+
+  subtitle_parts <- c()
+  if (!is.null(data_list$FICI) && is.finite(data_list$FICI$minimum)) {
+    subtitle_parts <- c(subtitle_parts, sprintf("Min FICI = %.3f (%s)", data_list$FICI$minimum, data_list$FICI$interpretation))
+  } else {
+    subtitle_parts <- c(subtitle_parts, sprintf("Min FICI not calculable at %s%% endpoint", endpoint_pct))
+  }
+  if (is.finite(ref_a) && is.finite(ref_b)) {
+    subtitle_parts <- c(subtitle_parts, sprintf("%s: %s = %.4g, %s = %.4g", anchor_label, condition_labels$a, ref_a, condition_labels$b, ref_b))
+  }
+
+  p <- ggplot(grid, aes(x = ConcA, y = ConcB))
+
+  if (is.finite(ref_a) && is.finite(ref_b) && ref_a > 0 && ref_b > 0) {
+    syn_poly <- data.frame(ConcA = c(0, ref_a, 0), ConcB = c(0, 0, ref_b))
+    add_line <- data.frame(x = 0, y = ref_b, xend = ref_a, yend = 0)
+    p <- p +
+      geom_polygon(data = syn_poly, aes(x = ConcA, y = ConcB), fill = "#0ea5e9", alpha = 0.08, inherit.aes = FALSE) +
+      geom_segment(data = add_line, aes(x = x, y = y, xend = xend, yend = yend),
+                   linetype = "dashed", color = "#0f172a", linewidth = 0.9, inherit.aes = FALSE)
+  }
+
+  # Draw interpolated observed inhibition contour(s) when grid spans the endpoint
+  z_range <- range(grid$Inhibition, na.rm = TRUE)
+  if (length(unique(conc_a)) >= 2 && length(unique(conc_b)) >= 2 &&
+      is.finite(z_range[1]) && is.finite(z_range[2]) && z_range[1] < z_range[2]) {
+    if (endpoint > z_range[1] && endpoint < z_range[2]) {
+      p <- p + geom_contour(aes(z = Inhibition), breaks = endpoint, color = "#dc2626", linewidth = 1.1)
+    }
+    if (abs(endpoint - 0.5) > 0.05 && 0.5 > z_range[1] && 0.5 < z_range[2]) {
+      p <- p + geom_contour(aes(z = Inhibition), breaks = 0.5, color = "#64748b", linetype = "dotted", linewidth = 0.8)
+    }
+  }
+
+  p <- p +
+    geom_point(aes(fill = Status), shape = 21, size = 3.2, color = "#0f172a", stroke = 0.6, alpha = 0.9) +
+    scale_fill_manual(
+      values = setNames(c("#e11d48", "#e2e8f0"),
+                        c(paste0("≥ ", endpoint_pct, "% inhibition"), paste0("< ", endpoint_pct, "% inhibition")))
+    )
+
+  # Highlight minimum FICI combination well if finite
+  if (!is.null(data_list$FICI$index) && is.finite(data_list$FICI$minimum)) {
+    fici_mat <- data_list$FICI$index
+    min_pos <- which(abs(fici_mat - data_list$FICI$minimum) < 1e-12, arr.ind = TRUE)
+    if (nrow(min_pos) >= 1) {
+      best_df <- data.frame(
+        ConcA = conc_a[min_pos[1, 2]],
+        ConcB = conc_b[min_pos[1, 1]],
+        Label = sprintf("Min FICI = %.2f", data_list$FICI$minimum)
+      )
+      p <- p +
+        geom_point(data = best_df, aes(x = ConcA, y = ConcB), shape = 23, size = 5,
+                   fill = "#f59e0b", color = "#0f172a", stroke = 1.1, inherit.aes = FALSE) +
+        geom_text(data = best_df, aes(x = ConcA, y = ConcB, label = Label),
+                  nudge_y = 0.06 * max(conc_b, na.rm = TRUE), fontface = "bold", size = 3.5,
+                  color = "#0f172a", inherit.aes = FALSE)
+    }
+  }
+
+  if (flip_x) p <- p + scale_x_reverse()
+  if (flip_y) p <- p + scale_y_reverse()
+
+  subtitle_text <- paste(strwrap(paste(subtitle_parts, collapse = "  ·  "), width = 72), collapse = "\n")
+
+  p +
+    labs(
+      title = plot_title,
+      subtitle = subtitle_text,
+      x = condition_labels$axis_a,
+      y = condition_labels$axis_b,
+      fill = "Well response",
+      caption = "Dashed line: Loewe additivity (shaded below = synergy zone). Solid red contour: FICI endpoint; dotted: 50% inhibition."
+    ) +
+    theme_cfg$theme +
+    theme(
+      legend.position = "bottom",
+      plot.subtitle = element_text(size = 9.5, hjust = 0.5, color = "#475569"),
+      plot.caption = element_text(size = 8.5, hjust = 0.5, color = "#64748b")
+    )
+}
+
 # Keep legacy Base R compatibility signatures so that downloads and simple modes don't crash
 myImagePlotReverse <- function(x, ...) {
   # Draw a high-quality base image plot fallback
@@ -537,36 +660,104 @@ raw_plot <- function(data_list, model_name = "Bliss", theme_preset = "Nature", t
   z_min_val <- min(z_t, na.rm = TRUE)
   z_max_val <- max(z_t, na.rm = TRUE)
   if (z_min_val == z_max_val) z_max_val <- z_min_val + 1.0
-  
+
+  # Use balanced margins so projected axis labels never clip or overlap the surface
+  par(mar = c(4.2, 4.0, 2.4, 3.6))
+
   # Call persp with axes = FALSE and box = TRUE to draw the 3D frame box cleanly
   p_mat <- persp(x_coords, y_coords, z_t, col = ColorRamp[facetcol], phi = phi, theta = theta,
-                 d = 5, r = 1, shade = 0.1, expand = 0.6,
-                 xlab = "", ylab = "", zlab = "", axes = FALSE, box = TRUE)
-                 
-  # Project and draw Drug A (X axis) concentrations along the front-bottom edge
-  for (i in 1:nrow(z_t)) {
-    pt <- trans3d(i, 0.4, z_min_val - 0.08 * (z_max_val - z_min_val), p_mat)
-    text(pt$x, pt$y, labels = colnames(mat_flipped)[i], cex = 0.7, adj = c(0.5, 1), xpd = TRUE)
+                 d = 3, r = 2.4, shade = 0.1, expand = 0.56,
+                 xlab = "", ylab = "", zlab = "", axes = FALSE, box = TRUE,
+                 main = paste0(condition_labels$a, " × ", condition_labels$b, " — ", cTitle),
+                 cex.main = 1.05, font.main = 2)
+
+  # Screen-space span for angle-invariant label offsets
+  usr <- par("usr")
+  span_x <- usr[2] - usr[1]
+  span_y <- usr[4] - usr[3]
+  span <- min(span_x, span_y)
+
+  # Helper to normalize a 2D vector safely
+  unit_vec <- function(dx, dy) {
+    len <- sqrt(dx^2 + dy^2)
+    if (!is.finite(len) || len < 1e-9) return(c(0, -1))
+    c(dx / len, dy / len)
   }
-  pt_xlab <- trans3d(mean(x_coords), 0.1, z_min_val - 0.18 * (z_max_val - z_min_val), p_mat)
-  text(pt_xlab$x, pt_xlab$y, labels = xlab_text, cex = 0.85, font = 2, xpd = TRUE)
-  
-  # Project and draw Drug B (Y axis) concentrations along the left-bottom edge
-  for (j in 1:ncol(z_t)) {
-    pt <- trans3d(0.4, j, z_min_val - 0.08 * (z_max_val - z_min_val), p_mat)
-    text(pt$x, pt$y, labels = rownames(mat_flipped)[j], cex = 0.7, adj = c(0.5, 1), xpd = TRUE)
+
+  # Helper to shorten very long axis titles gracefully so they stay inside margins
+  wrap_axis_label <- function(txt, width = 28) {
+    paste(strwrap(txt, width = width), collapse = "\n")
   }
-  pt_ylab <- trans3d(0.1, mean(y_coords), z_min_val - 0.18 * (z_max_val - z_min_val), p_mat)
-  text(pt_ylab$x, pt_ylab$y, labels = ylab_text, cex = 0.85, font = 2, xpd = TRUE)
-  
-  # Project and draw Z axis (Inhibition / Score) ticks and labels
+
+  nx <- nrow(z_t)
+  ny <- ncol(z_t)
+  base_center <- trans3d(mean(x_coords), mean(y_coords), z_min_val, p_mat)
+
+  # Choose whichever X-edge (y = 1 vs y = ny) sits lower (front-facing) on screen
+  x_edge_1 <- trans3d(mean(x_coords), 1, z_min_val, p_mat)
+  x_edge_2 <- trans3d(mean(x_coords), ny, z_min_val, p_mat)
+  y_for_x <- if (x_edge_1$y <= x_edge_2$y) 1 else ny
+  x_mid <- if (y_for_x == 1) x_edge_1 else x_edge_2
+  x_out <- unit_vec(x_mid$x - base_center$x, x_mid$y - base_center$y)
+
+  # Choose whichever Y-edge (x = 1 vs x = nx) sits lower (front-facing) on screen
+  y_edge_1 <- trans3d(1, mean(y_coords), z_min_val, p_mat)
+  y_edge_2 <- trans3d(nx, mean(y_coords), z_min_val, p_mat)
+  x_for_y <- if (y_edge_1$y <= y_edge_2$y) 1 else nx
+  y_mid <- if (x_for_y == 1) y_edge_1 else y_edge_2
+  y_out <- unit_vec(y_mid$x - base_center$x, y_mid$y - base_center$y)
+
+  # Project and draw Drug A (X axis) concentrations along the front-facing X edge
+  x_labels <- colnames(mat_flipped)
+  x_step <- if (nx > 8) 2L else 1L
+  x_adj_x <- if (x_out[1] > 0.25) 0 else if (x_out[1] < -0.25) 1 else 0.5
+  x_adj_y <- if (x_out[2] < -0.2) 1 else if (x_out[2] > 0.2) 0 else 0.5
+  for (i in seq(1L, nx, by = x_step)) {
+    pt <- trans3d(i, y_for_x, z_min_val, p_mat)
+    tick_x <- pt$x + x_out[1] * 0.030 * span
+    tick_y <- pt$y + x_out[2] * 0.030 * span
+    segments(pt$x, pt$y, pt$x + x_out[1] * 0.012 * span, pt$y + x_out[2] * 0.012 * span,
+             col = "#475569", lwd = 0.8, xpd = TRUE)
+    text(tick_x, tick_y, labels = x_labels[i], cex = 0.64, adj = c(x_adj_x, x_adj_y), col = "#1e293b", xpd = TRUE)
+  }
+  x_title_offset <- if (abs(x_out[1]) > 0.45) 0.24 else 0.19
+  text(x_mid$x + x_out[1] * x_title_offset * span, x_mid$y + x_out[2] * x_title_offset * span,
+       labels = wrap_axis_label(xlab_text, 24), cex = 0.80, font = 2,
+       adj = c(x_adj_x, x_adj_y), col = "#0f172a", xpd = TRUE)
+
+  # Project and draw Drug B (Y axis) concentrations along the front-facing Y edge
+  y_labels <- rownames(mat_flipped)
+  y_step <- if (ny > 8) 2L else 1L
+  y_adj_x <- if (y_out[1] > 0.25) 0 else if (y_out[1] < -0.25) 1 else 0.5
+  y_adj_y <- if (y_out[2] < -0.2) 1 else if (y_out[2] > 0.2) 0 else 0.5
+  for (j in seq(1L, ny, by = y_step)) {
+    pt <- trans3d(x_for_y, j, z_min_val, p_mat)
+    tick_x <- pt$x + y_out[1] * 0.030 * span
+    tick_y <- pt$y + y_out[2] * 0.030 * span
+    segments(pt$x, pt$y, pt$x + y_out[1] * 0.012 * span, pt$y + y_out[2] * 0.012 * span,
+             col = "#475569", lwd = 0.8, xpd = TRUE)
+    text(tick_x, tick_y, labels = y_labels[j], cex = 0.64, adj = c(y_adj_x, y_adj_y), col = "#1e293b", xpd = TRUE)
+  }
+  y_title_offset <- if (abs(y_out[1]) > 0.45) 0.24 else 0.19
+  text(y_mid$x + y_out[1] * y_title_offset * span, y_mid$y + y_out[2] * y_title_offset * span,
+       labels = wrap_axis_label(ylab_text, 24), cex = 0.80, font = 2,
+       adj = c(y_adj_x, y_adj_y), col = "#0f172a", xpd = TRUE)
+
+  # Place Z-axis ticks and label on the leftmost vertical box corner so they never cross the surface
+  corners <- list(c(1, 1), c(nx, 1), c(1, ny), c(nx, ny))
+  corner_x <- vapply(corners, function(cc) trans3d(cc[1], cc[2], z_min_val, p_mat)$x, numeric(1))
+  z_corner <- corners[[which.min(corner_x)]]
+
   z_ticks <- pretty(c(z_min_val, z_max_val), n = 5)
   z_ticks <- z_ticks[z_ticks >= z_min_val & z_ticks <= z_max_val]
   for (zt in z_ticks) {
-    pt <- trans3d(0.4, 0.4, zt, p_mat)
+    pt <- trans3d(z_corner[1], z_corner[2], zt, p_mat)
+    segments(pt$x, pt$y, pt$x - 0.014 * span, pt$y, col = "#475569", lwd = 0.8, xpd = TRUE)
     lbl <- if (flip_z) abs(zt) else zt
-    text(pt$x, pt$y, labels = as.character(lbl), cex = 0.7, adj = c(1.2, 0.5), xpd = TRUE)
+    text(pt$x - 0.022 * span, pt$y, labels = formatC(lbl, digits = 3, format = "fg"),
+         cex = 0.68, adj = c(1, 0.5), col = "#1e293b", xpd = TRUE)
   }
-  pt_zlab <- trans3d(0.2, 0.2, mean(c(z_min_val, z_max_val)), p_mat)
-  text(pt_zlab$x, pt_zlab$y, labels = zlab_text, cex = 0.85, font = 2, srt = 90, adj = c(0.5, 1.5), xpd = TRUE)
+  pt_zlab <- trans3d(z_corner[1], z_corner[2], mean(c(z_min_val, z_max_val)), p_mat)
+  text(pt_zlab$x - 0.115 * span, pt_zlab$y, labels = zlab_text,
+       cex = 0.82, font = 2, srt = 90, adj = c(0.5, 0.5), col = "#0f172a", xpd = TRUE)
 }

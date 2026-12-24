@@ -5,10 +5,14 @@ CheckerBoardR.shiny analyzes drug combinations and performs checkerboard synergy
 
 Online Portal: https://checkerboardr.chemgrid.org/
 
+Instant FICI Quick Calculator: https://checkerboardr.chemgrid.org/fici-calculator.html
+
+Published Checkerboards Catalogue (396 matrices): https://checkerboardr.chemgrid.org/catalogue/index.html
+
 TyersChem2 development deployment: http://checkerboardr.198.58.117.28.nip.io/
 
 ![CheckerBoardR 3D Plotly Synergy Surface](screenshot_3d_plotly.png)
-![CheckerBoardR 2D Bliss Synergy Heatmap](https://raw.githubusercontent.com/wiki/jwildenhain/CheckerBoardR.shiny/images/plot-2d-heatmap.png)
+![CheckerBoardR 2D Bliss Synergy Heatmap](www/checkerboardr-synergy-heatmap.png)
 
 ## Published checkerboards
 
@@ -104,7 +108,9 @@ The built-in [CheckerBoardR GitHub Wiki](https://github.com/jwildenhain/CheckerB
 * **3D Interactive Plotly Surface:** Features dynamic 3D camera controls (Rotation/Azimuth, Elevation, Zoom/Distance) to allow researchers to view and export figures at identical angles.
 * **2D ggplot Heatmap:** A beautifully formatted, contoured grid heatmap with exact text score annotations and clear legends.
 * **1D Single-Agent Fit Curves:** Side-by-side dose-response curve fits for quick visual inspection.
-* **Classic 3D persp Fallback (Base R):** Uses your publication-ready Blue-Green-Yellow gradient color scheme, automatically matching the chosen theme.
+* **2D Isobologram (MIC / Endpoint Contour):** Plots observed endpoint contours against the Loewe additivity reference line, highlighting the synergy zone and minimum FICI well.
+* **Classic 3D persp Fallback (Base R):** Uses your publication-ready Blue-Green-Yellow gradient color scheme with angle-aware projected axis labels that stay clear of concentration ticks.
+* **Ready-to-Cite Methods Paragraph:** Auto-generates and copies a reproducible Materials & Methods summary citing the exact active model, curve-fitting mode, baseline settings, and FICI result.
 * **Style Guide Presets:** Integrates **Nature (Classic Grey/Arial)**, **Science (High-Contrast White/Helvetica)**, **The Economist (Sleek Blue/Trebuchet MS)**, and **Financial Times (Warm Salmon/Georgia)** style templates.
 * **Synergy Barometer:** Compare observed inhibition with all model reference effects at a selected dose pair.
 * **Auditable Matrix Export:** Download original/adjusted inhibition, every reference and score matrix, ZIP fitted response, and replicate uncertainty in one tidy CSV.
@@ -126,7 +132,7 @@ The 2D heatmap builds a vector of display values before applying the ggplot text
 
 ### 5. Stdio Python MCP Server
 * Integrated [checkerboardr_mcp_server.py](checkerboardr_mcp_server.py), allowing LLM coding assistants to perform calculations, compute scores, report FICI, and generate publication-ready plots programmatically.
-* The MCP tool accepts JSON or XML. An LLM can read a CSV file, convert it without rounding to the documented payload, and request `2d_ggplot`, `1d_curves`, or `3d_base` output. See the [MCP workflow](https://github.com/jwildenhain/CheckerBoardR.shiny/wiki/MCP-setup-and-LLM-workflow).
+* Exposes both `calculate_synergy_mcp` (structured JSON/XML payloads) and `calculate_synergy_from_csv` (direct CSV/TSV/TAB file paths), supporting `2d_ggplot`, `1d_curves`, `2d_isobologram`, and `3d_base` (with custom `theta`/`phi`, axis flips, `baseline_method`, and `fici_endpoint`). See the [MCP workflow](https://github.com/jwildenhain/CheckerBoardR.shiny/wiki/MCP-setup-and-LLM-workflow).
 
 ### 6. Docker Containerization
 * Ships with a pre-configured [Dockerfile](Dockerfile) to build and deploy the R Shiny application in any containerized environment instantly.
@@ -222,6 +228,11 @@ The release-by-release iteration list and expected outcomes are maintained in [`
 The heatmap-label correction was validated against 120 sample states: six datasets, five models, and baseline/X/Y/Z views. All 120 states passed on the TyersChem2 development deployment.
 
 ---
+
+## 📄 License & Citation
+
+* **License:** Released under the [MIT License](LICENSE).
+* **Citation:** Machine-readable citation metadata is provided in [`CITATION.cff`](CITATION.cff) (also available via GitHub's *Cite this repository* button).
 
 ## 🛠 Contributing
 1. Fork it!

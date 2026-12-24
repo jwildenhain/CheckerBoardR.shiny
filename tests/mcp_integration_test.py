@@ -50,6 +50,8 @@ with tempfile.TemporaryDirectory(prefix="checkerboardr-mcp-") as directory:
     xml_payload = (ROOT / "fluconazole_voriconazole.xml").read_text()
     json_png = output_dir / "json.png"
     xml_png = output_dir / "xml.png"
+    csv_3d_png = output_dir / "csv_3d.png"
+    iso_png = output_dir / "iso.png"
 
     completed, responses = exchange([
         {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
@@ -60,12 +62,44 @@ with tempfile.TemporaryDirectory(prefix="checkerboardr-mcp-") as directory:
         tool_call(5, "yaml", json_payload, str(output_dir / "invalid.png")),
         tool_call(6, "json", json_payload, "relative.png"),
         {"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {"name": "unknown", "arguments": {}}},
+        {
+            "jsonrpc": "2.0",
+            "id": 8,
+            "method": "tools/call",
+            "params": {
+                "name": "calculate_synergy_from_csv",
+                "arguments": {
+                    "input_path": str(ROOT / "anticancer_synergy.tab"),
+                    "output_path": str(csv_3d_png),
+                    "drug_a": "Drug A",
+                    "drug_b": "Drug B",
+                    "plot_engine": "3d_base",
+                    "theta": -45,
+                    "phi": 32,
+                    "fici_endpoint": 0.8,
+                },
+            },
+        },
+        {
+            "jsonrpc": "2.0",
+            "id": 9,
+            "method": "tools/call",
+            "params": {
+                "name": "calculate_synergy_from_csv",
+                "arguments": {
+                    "input_path": str(ROOT / "antagonism.csv"),
+                    "output_path": str(iso_png),
+                    "plot_engine": "2d_isobologram",
+                },
+            },
+        },
     ])
 
     assert completed.returncode == 0, completed.stderr
-    assert len(responses) == 7, responses
+    assert len(responses) == 9, responses
     assert responses[0]["result"]["serverInfo"]["version"] == "2.1.5"
     assert responses[1]["result"]["tools"][0]["name"] == "calculate_synergy_mcp"
+    assert responses[1]["result"]["tools"][1]["name"] == "calculate_synergy_from_csv"
     assert responses[2]["result"]["isError"] is False
     assert "Paclitaxel" in responses[2]["result"]["content"][0]["text"]
     assert "Minimum FICI:" in responses[2]["result"]["content"][0]["text"]
@@ -76,7 +110,12 @@ with tempfile.TemporaryDirectory(prefix="checkerboardr-mcp-") as directory:
     assert responses[5]["result"]["isError"] is True
     assert "absolute path" in responses[5]["result"]["content"][0]["text"]
     assert responses[6]["error"]["code"] == -32602
+    assert responses[7]["result"]["isError"] is False
+    assert "FICI Endpoint: 0.8" in responses[7]["result"]["content"][0]["text"]
+    assert responses[8]["result"]["isError"] is False
     assert_png(json_png)
     assert_png(xml_png)
+    assert_png(csv_3d_png)
+    assert_png(iso_png)
     assert not (output_dir / "invalid.png").exists()
-    print("PASS: MCP initialize, discovery, JSON, XML, validation, and PNG output")
+    print("PASS: MCP initialize, discovery, JSON, XML, CSV 3D/isobologram, validation, and PNG output")

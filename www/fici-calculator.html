@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Instant FICI (ΣFIC) Checkerboard Calculator — CheckerBoardR</title>
+  <meta name="description" content="Free instant Fractional Inhibitory Concentration Index (FICI / ΣFIC) calculator for antibiotic and antifungal checkerboard assays. Computes minimum FICI, fold reductions, and Odds (2003) synergy interpretation immediately in your browser.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="https://checkerboardr.chemgrid.org/fici-calculator.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CheckerBoardR">
+  <meta property="og:title" content="Instant FICI (ΣFIC) Checkerboard Calculator — CheckerBoardR">
+  <meta property="og:description" content="Calculate fractional inhibitory concentration index (FICI), fold reductions, and conservative synergy/indifference/antagonism calls instantly.">
+  <meta property="og:url" content="https://checkerboardr.chemgrid.org/fici-calculator.html">
+  <meta property="og:image" content="https://checkerboardr.chemgrid.org/checkerboardr-synergy-heatmap.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"CheckerBoardR Instant FICI Calculator","url":"https://checkerboardr.chemgrid.org/fici-calculator.html","description":"Instant browser-based Fractional Inhibitory Concentration Index (FICI / Sigma-FIC) calculator for antimicrobial and antifungal checkerboard assays.","applicationCategory":"ScientificApplication","operatingSystem":"Web","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isPartOf":{"@type":"WebSite","name":"CheckerBoardR","url":"https://checkerboardr.chemgrid.org/"}}</script>
+  <style>
+    :root {
+      color: #172d37;
+      background: #f4f8fb;
+      font: 16px/1.55 "Inter", system-ui, -apple-system, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header { background: #103645; color: #ffffff; }
+    nav, main, footer { max-width: 1020px; margin: auto; padding: 1rem clamp(1rem, 4vw, 2.5rem); }
+    nav { display: flex; flex-wrap: wrap; gap: 0.9rem; align-items: center; }
+    nav a { color: #ffffff; text-underline-offset: 0.2em; }
+    nav a:first-child { font-weight: 700; }
+    nav a:hover { color: #bae6fd; }
+    main { padding-block: 2rem 3rem; }
+    h1, h2, h3 { line-height: 1.2; color: #0f3649; margin-block: 0 0.6rem; }
+    h1 { font-size: clamp(1.9rem, 4.5vw, 3rem); letter-spacing: -0.03em; }
+    .eyebrow { font-size: 0.9rem; font-weight: 650; color: #0284c7; margin: 0 0 0.3rem; }
+    .lede { font-size: 1.08rem; max-width: 72ch; color: #334155; margin-bottom: 1.5rem; }
+    .card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: clamp(1.1rem, 3vw, 1.75rem);
+      margin-bottom: 1.5rem;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+    }
+    .presets { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 1.2rem; align-items: center; }
+    .presets span { font-size: 0.9rem; font-weight: 600; color: #475569; }
+    button {
+      font: inherit;
+      font-size: max(0.95rem, 1em);
+      min-inline-size: 44px;
+      min-block-size: 44px;
+      padding: 0.5rem 0.95rem;
+      border-radius: 8px;
+      border: 1px solid #94a3b8;
+      background: #ffffff;
+      color: #0f172a;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: #f1f5f9; border-color: #0284c7; }
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+      outline: 3px solid #0284c7;
+      outline-offset: 2px;
+    }
+    .btn-primary { background: #0284c7; border-color: #0284c7; color: #ffffff; }
+    .btn-primary:hover { background: #0369a1; border-color: #0369a1; }
+    .btn-danger { color: #991b1b; border-color: #fca5a5; background: #fff5f5; }
+    .btn-danger:hover { background: #fee2e2; border-color: #dc2626; }
+    fieldset { border: 1px solid #dbe4ec; border-radius: 10px; padding: 1rem; margin: 0 0 1.25rem; }
+    legend { font-weight: 700; color: #0f3649; padding: 0 0.45rem; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+    .field { display: flex; flex-direction: column; gap: 0.3rem; }
+    .field label { font-weight: 600; font-size: 0.92rem; color: #1e293b; }
+    .hint { font-size: 0.84rem; color: #475569; }
+    input, select {
+      font: inherit;
+      font-size: max(1rem, 1em);
+      min-height: 46px;
+      padding: 0.5rem 0.7rem;
+      border: 1px solid #768894;
+      border-radius: 8px;
+      background: #ffffff;
+      color: #0f172a;
+      width: 100%;
+    }
+    :is(input:user-invalid, input.user-invalid-fallback) {
+      border-color: #dc2626;
+      background: #fef2f2;
+    }
+    :is(input:user-valid, input.user-valid-fallback) {
+      border-color: #15803d;
+    }
+    .error-msg { display: none; color: #b91c1c; font-size: 0.86rem; font-weight: 600; }
+    :is(input:user-invalid, input.user-invalid-fallback) + .error-msg { display: block; }
+    .table-wrapper { overflow: auto; max-inline-size: 100%; margin-block: 0.75rem 1rem; }
+    table { border-collapse: separate; border-spacing: 0; width: 100%; font-variant-numeric: tabular-nums; }
+    th, td { padding: 0.55rem 0.65rem; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    thead th { background: #e8f1f6; color: #0f3649; position: sticky; inset-block-start: 0; }
+    .result-banner {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 0.9rem;
+      margin-bottom: 1.1rem;
+    }
+    .metric {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+    }
+    .metric-label { font-size: 0.82rem; font-weight: 650; color: #475569; text-transform: uppercase; letter-spacing: 0.03em; }
+    .metric-val { font-size: 1.55rem; font-weight: 800; color: #0f172a; margin-top: 0.2rem; }
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      margin-top: 0.25rem;
+    }
+    .badge-synergy { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .badge-indiff { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+    .badge-antag { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .summary-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.6rem; }
+    .copy-wrap { display: inline-flex; align-items: center; gap: 0.6rem; }
+    .copy-tip { font-size: 0.88rem; font-weight: 700; opacity: 0; transition: opacity 0.18s ease; }
+    button[data-copied] + .copy-tip { opacity: 1; color: #15803d; }
+    button[data-failed] + .copy-tip { opacity: 1; color: #b91c1c; }
+    pre.snippet {
+      white-space: pre-wrap;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 0.9rem 1rem;
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.88rem;
+      color: #1e293b;
+    }
+    .cta-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      background: linear-gradient(135deg, #0f3649, #0369a1);
+      color: #ffffff;
+      border-radius: 14px;
+      padding: 1.4rem 1.6rem;
+    }
+    .cta-box h2, .cta-box p { color: #ffffff; margin: 0; }
+    .cta-box p { opacity: 0.92; margin-top: 0.3rem; max-width: 56ch; }
+    .cta-link {
+      display: inline-block;
+      background: #ffffff;
+      color: #0f3649;
+      font-weight: 700;
+      text-decoration: none;
+      padding: 0.75rem 1.2rem;
+      border-radius: 10px;
+      min-block-size: 46px;
+    }
+    .cta-link:hover { background: #e0f2fe; }
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+    footer { border-top: 1px solid #cbd5e1; color: #475569; font-size: 0.9rem; }
+    footer a { color: #0369a1; }
+    @media (prefers-reduced-motion: reduce) { .copy-tip { transition: none; } }
+  </style>
+  <script src="copy-methods.js" defer></script>
+</head>
+<body>
+  <header>
+    <nav aria-label="Primary">
+      <a href="./">CheckerBoardR</a>
+      <span>/</span>
+      <a href="catalogue/index.html">Published checkerboards</a>
+      <span>/</span>
+      <a href="fici-calculator.html" aria-current="page">FICI calculator</a>
+      <span>/</span>
+      <a href="checkerboard-synergy-guide.html">Synergy guide</a>
+    </nav>
+  </header>
+
+  <main>
+    <p class="eyebrow">Instant Browser Tool · Zero Cold Start</p>
+    <h1>FICI (ΣFIC) Checkerboard Calculator</h1>
+    <p class="lede">
+      Compute the Fractional Inhibitory Concentration Index (<code>ΣFIC = FIC<sub>A</sub> + FIC<sub>B</sub></code>),
+      fold MIC reductions, and conservative Odds (2003) synergy calls directly in your browser.
+    </p>
+
+    <section class="card" aria-labelledby="calc-heading">
+      <h2 id="calc-heading">Enter MICs and Qualifying Combination Wells</h2>
+      <div class="presets" role="group" aria-label="Example presets">
+        <span>Load example:</span>
+        <button type="button" data-preset="synergy">Synergy (ΣFIC = 0.375)</button>
+        <button type="button" data-preset="indiff">Indifference (ΣFIC = 1.00)</button>
+        <button type="button" data-preset="antag">Antagonism (ΣFIC = 4.50)</button>
+      </div>
+
+      <form id="fici-form" novalidate>
+        <fieldset>
+          <legend>Single-Agent MICs &amp; Units</legend>
+          <div class="grid-2">
+            <div class="field">
+              <label for="drug-a">Drug A name</label>
+              <input id="drug-a" name="drug_a" type="text" value="Fluconazole" autocorrect="off" spellcheck="false">
+            </div>
+            <div class="field">
+              <label for="mic-a">MIC<sub>A</sub> alone <span aria-hidden="true">*</span></label>
+              <span id="mic-a-hint" class="hint">Must be a positive number &gt; 0.</span>
+              <input id="mic-a" name="mic_a" type="number" step="any" min="0.000001" required inputmode="decimal" value="16" aria-describedby="mic-a-hint" data-error="mic-a-error">
+              <div id="mic-a-error" class="error-msg"><span role="img" aria-label="Error">⚠</span> Enter a positive MIC<sub>A</sub> greater than 0.</div>
+            </div>
+            <div class="field">
+              <label for="drug-b">Drug B name</label>
+              <input id="drug-b" name="drug_b" type="text" value="Amphotericin B" autocorrect="off" spellcheck="false">
+            </div>
+            <div class="field">
+              <label for="mic-b">MIC<sub>B</sub> alone <span aria-hidden="true">*</span></label>
+              <span id="mic-b-hint" class="hint">Must be a positive number &gt; 0.</span>
+              <input id="mic-b" name="mic_b" type="number" step="any" min="0.000001" required inputmode="decimal" value="2" aria-describedby="mic-b-hint" data-error="mic-b-error">
+              <div id="mic-b-error" class="error-msg"><span role="img" aria-label="Error">⚠</span> Enter a positive MIC<sub>B</sub> greater than 0.</div>
+            </div>
+            <div class="field">
+              <label for="unit">Concentration unit</label>
+              <select id="unit" name="unit">
+                <option value="µg/mL" selected>µg/mL</option>
+                <option value="µM">µM</option>
+                <option value="mg/L">mg/L</option>
+                <option value="nM">nM</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="endpoint">Inhibition endpoint</label>
+              <select id="endpoint" name="endpoint">
+                <option value="MIC90 (90% inhibition)" selected>MIC90 (90% inhibition)</option>
+                <option value="MIC80 (80% inhibition)">MIC80 (80% inhibition)</option>
+                <option value="MIC50 (50% inhibition)">MIC50 (50% inhibition)</option>
+              </select>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Qualifying Combination Wells (Reaching Endpoint)</legend>
+          <p class="hint">Enter each combination well that meets your endpoint threshold. CheckerBoardR reports the minimum qualifying ΣFIC across all wells.</p>
+          <div class="table-wrapper" tabindex="0" role="region" aria-label="Combination wells input table">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Well</th>
+                  <th scope="col">Conc A in combo</th>
+                  <th scope="col">Conc B in combo</th>
+                  <th scope="col">FIC<sub>A</sub></th>
+                  <th scope="col">FIC<sub>B</sub></th>
+                  <th scope="col">ΣFIC</th>
+                  <th scope="col">Action</th>
+                </tr>
+              </thead>
+              <tbody id="wells-body"></tbody>
+            </table>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:0.7rem;">
+            <button type="button" id="add-well">+ Add Combination Well</button>
+            <button type="submit" class="btn-primary">Calculate FICI</button>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="results-heading" aria-live="polite">
+      <h2 id="results-heading">FICI Summary &amp; Interpretation</h2>
+      <div class="result-banner">
+        <div class="metric">
+          <div class="metric-label">Minimum FICI (ΣFIC)</div>
+          <div class="metric-val" id="out-fici">—</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Odds (2003) Call</div>
+          <div id="out-call"><span class="badge badge-indiff">—</span></div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Drug A Fold Reduction</div>
+          <div class="metric-val" id="out-fold-a">—</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Drug B Fold Reduction</div>
+          <div class="metric-val" id="out-fold-b">—</div>
+        </div>
+      </div>
+
+      <div class="summary-row">
+        <h3 style="margin:0;">Ready-to-Paste Methods / Results Note</h3>
+        <span class="copy-wrap">
+          <button type="button" class="btn-primary" command="--copy" commandfor="fici-summary">Copy Summary</button>
+          <span class="copy-tip" role="status"></span>
+        </span>
+      </div>
+      <pre id="fici-summary" class="snippet"></pre>
+
+      <p class="hint" style="margin-top:0.9rem;">
+        Conservative antimicrobial cutoffs (Odds FC, <em>J Antimicrob Chemother</em> 2003;52:1):
+        <strong>ΣFIC ≤ 0.5</strong> = Synergy; <strong>0.5 &lt; ΣFIC ≤ 4.0</strong> = Indifference / No interaction;
+        <strong>ΣFIC &gt; 4.0</strong> = Antagonism.
+      </p>
+    </section>
+
+    <section class="cta-box" aria-label="Full response surface analysis">
+      <div>
+        <h2>Need full 8×8 Bliss, Loewe, ZIP, HSA &amp; 3D surfaces?</h2>
+        <p>Upload your full checkerboard CSV, Excel, JSON, or XML plate to CheckerBoardR for 4PL curve fitting, replicate bootstrapping, isobolograms, and publication-ready PDF/SVG/EPS vector figures.</p>
+      </div>
+      <a class="cta-link" href="./">Open Full CheckerBoardR App →</a>
+    </section>
+  </main>
+
+  <footer>
+    <a href="./">CheckerBoardR</a> ·
+    <a href="catalogue/index.html">396 Published Checkerboards</a> ·
+    <a href="checkerboard-synergy-guide.html">Synergy Guide</a> ·
+    <a href="https://github.com/jwildenhain/CheckerBoardR.shiny">GitHub (MIT License)</a>
+  </footer>
+
+  <script>
+    (function () {
+      const form = document.getElementById("fici-form");
+      const tbody = document.getElementById("wells-body");
+      const addWellBtn = document.getElementById("add-well");
+      const drugAInput = document.getElementById("drug-a");
+      const drugBInput = document.getElementById("drug-b");
+      const micAInput = document.getElementById("mic-a");
+      const micBInput = document.getElementById("mic-b");
+      const unitSelect = document.getElementById("unit");
+      const endpointSelect = document.getElementById("endpoint");
+
+      const outFici = document.getElementById("out-fici");
+      const outCall = document.getElementById("out-call");
+      const outFoldA = document.getElementById("out-fold-a");
+      const outFoldB = document.getElementById("out-fold-b");
+      const outSummary = document.getElementById("fici-summary");
+
+      const PRESETS = {
+        synergy: { a: "Fluconazole", micA: 16, b: "Amphotericin B", micB: 2, wells: [[4, 0.25], [2, 0.5], [8, 0.125]] },
+        indiff: { a: "Ciprofloxacin", micA: 4, b: "Gentamicin", micB: 8, wells: [[2, 4], [1, 6]] },
+        antag: { a: "Rapamycin", micA: 0.5, b: "Tacrolimus", micB: 1, wells: [[1.25, 2], [2, 1.5]] },
+      };
+
+      const linkError = (el, shown) => {
+        const errorId = el.dataset.error;
+        if (!errorId) return;
+        const ids = (el.getAttribute("aria-describedby") || "").split(/\s+/).filter((id) => id && id !== errorId);
+        if (shown) ids.push(errorId);
+        if (ids.length) el.setAttribute("aria-describedby", ids.join(" "));
+        else el.removeAttribute("aria-describedby");
+      };
+
+      const syncFieldValidity = (el) => {
+        if (!el.matches?.("input")) return;
+        const val = parseFloat(el.value);
+        if (el.id === "mic-a" || el.id === "mic-b") {
+          el.setCustomValidity(!Number.isFinite(val) || val <= 0 ? "Enter a positive MIC greater than 0." : "");
+        }
+        const invalid = el.matches(":user-invalid") || el.classList.contains("user-invalid-fallback");
+        el.setAttribute("aria-invalid", invalid ? "true" : "false");
+        linkError(el, invalid);
+      };
+
+      function addRow(ca = "", cb = "") {
+        const tr = document.createElement("tr");
+        const idx = tbody.children.length + 1;
+        tr.innerHTML = `
+          <td>Well ${idx}</td>
+          <td><input type="number" step="any" min="0" inputmode="decimal" class="conc-a" aria-label="Drug A concentration well ${idx}" value="${ca}"></td>
+          <td><input type="number" step="any" min="0" inputmode="decimal" class="conc-b" aria-label="Drug B concentration well ${idx}" value="${cb}"></td>
+          <td class="fic-a">—</td>
+          <td class="fic-b">—</td>
+          <td class="fic-sum">—</td>
+          <td><button type="button" class="btn-danger remove-row" aria-label="Remove well ${idx}">Remove</button></td>
+        `;
+        tbody.append(tr);
+      }
+
+      function renumberRows() {
+        [...tbody.children].forEach((tr, i) => {
+          tr.children[0].textContent = `Well ${i + 1}`;
+          tr.querySelector(".conc-a").setAttribute("aria-label", `Drug A concentration well ${i + 1}`);
+          tr.querySelector(".conc-b").setAttribute("aria-label", `Drug B concentration well ${i + 1}`);
+          tr.querySelector(".remove-row").setAttribute("aria-label", `Remove well ${i + 1}`);
+        });
+      }
+
+      function classifyFici(val) {
+        if (val <= 0.5) return { label: "✓ Synergy (≤ 0.5)", cls: "badge-synergy", plain: "synergy" };
+        if (val > 4.0) return { label: "✕ Antagonism (> 4.0)", cls: "badge-antag", plain: "antagonism" };
+        return { label: "• Indifference (> 0.5 – 4.0)", cls: "badge-indiff", plain: "indifference" };
+      }
+
+      function compute() {
+        const micA = parseFloat(micAInput.value);
+        const micB = parseFloat(micBInput.value);
+        const nameA = (drugAInput.value || "Drug A").trim();
+        const nameB = (drugBInput.value || "Drug B").trim();
+        const unit = unitSelect.value;
+        const endpoint = endpointSelect.value;
+
+        let best = null;
+        const validMics = Number.isFinite(micA) && micA > 0 && Number.isFinite(micB) && micB > 0;
+
+        [...tbody.children].forEach((tr) => {
+          const ca = parseFloat(tr.querySelector(".conc-a").value);
+          const cb = parseFloat(tr.querySelector(".conc-b").value);
+          const cellA = tr.querySelector(".fic-a");
+          const cellB = tr.querySelector(".fic-b");
+          const cellSum = tr.querySelector(".fic-sum");
+          if (validMics && Number.isFinite(ca) && ca >= 0 && Number.isFinite(cb) && cb >= 0 && (ca > 0 || cb > 0)) {
+            const fa = ca / micA;
+            const fb = cb / micB;
+            const sum = fa + fb;
+            cellA.textContent = fa.toFixed(3);
+            cellB.textContent = fb.toFixed(3);
+            cellSum.textContent = sum.toFixed(3);
+            if (!best || sum < best.sum) best = { ca, cb, fa, fb, sum };
+          } else {
+            cellA.textContent = "—";
+            cellB.textContent = "—";
+            cellSum.textContent = "—";
+          }
+        });
+
+        if (!best) {
+          outFici.textContent = "—";
+          outCall.innerHTML = '<span class="badge badge-indiff">Enter valid MICs &amp; well doses</span>';
+          outFoldA.textContent = "—";
+          outFoldB.textContent = "—";
+          outSummary.textContent = "Enter positive single-agent MICs and at least one combination well to calculate minimum FICI.";
+          return;
+        }
+
+        const call = classifyFici(best.sum);
+        const foldA = best.ca > 0 ? `${(micA / best.ca).toFixed(2)}×` : "∞";
+        const foldB = best.cb > 0 ? `${(micB / best.cb).toFixed(2)}×` : "∞";
+
+        outFici.textContent = best.sum.toFixed(3);
+        outCall.innerHTML = `<span class="badge ${call.cls}">${call.label}</span>`;
+        outFoldA.textContent = foldA;
+        outFoldB.textContent = foldB;
+        outSummary.textContent =
+          `Checkerboard FICI analysis of ${nameA} (MIC alone = ${micA} ${unit}) combined with ${nameB} ` +
+          `(MIC alone = ${micB} ${unit}) at ${endpoint} yielded a minimum ΣFIC of ${best.sum.toFixed(3)} ` +
+          `(${call.plain}; Odds 2003 criteria) at ${best.ca} ${unit} ${nameA} (${foldA} reduction) + ` +
+          `${best.cb} ${unit} ${nameB} (${foldB} reduction). Calculated with CheckerBoardR ` +
+          `(https://checkerboardr.chemgrid.org/fici-calculator.html).`;
+      }
+
+      function loadPreset(key) {
+        const p = PRESETS[key];
+        if (!p) return;
+        drugAInput.value = p.a;
+        micAInput.value = p.micA;
+        drugBInput.value = p.b;
+        micBInput.value = p.micB;
+        tbody.innerHTML = "";
+        p.wells.forEach(([ca, cb]) => addRow(ca, cb));
+        [micAInput, micBInput].forEach(syncFieldValidity);
+        compute();
+      }
+
+      document.querySelectorAll("button[data-preset]").forEach((btn) => {
+        btn.addEventListener("click", () => loadPreset(btn.dataset.preset));
+      });
+
+      addWellBtn.addEventListener("click", () => {
+        addRow("", "");
+        compute();
+      });
+
+      tbody.addEventListener("click", (e) => {
+        if (!e.target.classList.contains("remove-row")) return;
+        if (tbody.children.length > 1) {
+          e.target.closest("tr").remove();
+          renumberRows();
+          compute();
+        }
+      });
+
+      form.addEventListener("input", (e) => {
+        syncFieldValidity(e.target);
+        compute();
+      });
+      form.addEventListener("blur", (e) => syncFieldValidity(e.target), true);
+      form.addEventListener("change", compute);
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        [micAInput, micBInput].forEach((el) => {
+          syncFieldValidity(el);
+          if (!el.validity.valid) el.classList.add("user-invalid-fallback");
+          else el.classList.remove("user-invalid-fallback");
+        });
+        const firstInvalid = form.querySelector(":invalid");
+        if (firstInvalid) {
+          firstInvalid.focus();
+          return;
+        }
+        compute();
+      });
+
+      loadPreset("synergy");
+    })();
+  </script>
+</body>
+</html>
