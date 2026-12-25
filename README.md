@@ -13,7 +13,7 @@ For a published checkerboard, also cite the original study linked from its catal
 
 Instant FICI Quick Calculator: https://checkerboardr.chemgrid.org/fici-calculator.html
 
-Published Checkerboards Catalogue (396 matrices): https://checkerboardr.chemgrid.org/catalogue/index.html
+Published Checkerboards Catalogue (416 matrices): https://checkerboardr.chemgrid.org/catalogue/index.html
 
 TyersChem2 development deployment: http://checkerboardr.198.58.117.28.nip.io/
 
@@ -32,7 +32,11 @@ For pasted CSV, TSV or semicolon-separated data, include column doses in the fir
 
 ## Published checkerboards
 
-The [production catalogue](https://checkerboardr.chemgrid.org/catalogue/index.html) contains 396 dose-response matrices from five experimental studies. Search by compound, cell line, author, published interaction, or recalculated Bliss result. Each page links the original paper and source data, describes the assay and extraction, and offers a CSV and a preloaded CheckerBoardR visualization. **Edit measurements** changes a session copy and recalculates the plots.
+The [production catalogue](https://checkerboardr.chemgrid.org/catalogue/index.html) contains 416 dose-response matrices including 20 original ChemGRID growth grids. Search by compound, cell line, author, published interaction, or recalculated Bliss result. Each page links the original paper and source data, describes the assay and extraction, and offers a CSV and a preloaded CheckerBoardR visualization. **Edit measurements** changes a session copy and recalculates the plots.
+
+The [20 ChemGRID pairs](https://checkerboardr.chemgrid.org/catalogue/index.html?search=chemgrid&sort=surface&dir=desc) are the highest smoothness per distinct pair from 335 distinct archived 8 × 8 growth grids. The selected wells in `catalogue/chemgrid.json` are in original plate order. The linked Supplementary Table S9 identifies pairs and time points. It does not supply per-well doses. The two BTB07186 recordings are additional 24 h readings of pairs listed at 18 h. Two parthenolide workbooks establish both concentration series but have conflicting compound labels. Three salinomycin files identify the row and column compounds without specifying concentrations. CheckerBoardR displays the original growth data and disables interaction models for incomplete maps.
+
+Cokol files list the second compound as the fastest-changing dose. The extractor transposes each raw block to put the first compound on columns, as verified against the labelled time courses in Supplementary Figure 1. Run `python3 tests/catalogue_sources.py /tmp/checkerboardr-sources` after extraction to repeat the coordinate audit with Poppler installed.
 
 The catalogue averages Bliss deviations over the wells where both drugs are present and displays the result in percentage points. The Shiny summary also reports a whole-grid mean on the fraction scale. Published classifications retain the original authors’ reference model.
 

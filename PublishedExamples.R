@@ -24,9 +24,32 @@ published_example <- function(input, output, session) {
     updateRadioButtons(session, "dataInput",
       choices = c("Sample Data" = 1, "Upload File" = 2, "Paste Data" = 3, "Published example" = 4),
       selected = "4")
-    updateRadioButtons(session, "dataType", selected = entry$kind)
+    if (entry$kind != "growth") updateRadioButtons(session, "dataType", selected = entry$kind)
     updateTabsetPanel(session, "tabs1", selected = "Data visualization")
   }, once = TRUE)
+
+  growth_only <- reactive(identical(input$dataInput, "4") && identical(record()$kind, "growth"))
+  output$growthOnly <- reactive(growth_only())
+  outputOptions(output, "growthOnly", suspendWhenHidden = FALSE)
+  output$growthPlot <- renderPlotly({
+    req(growth_only())
+    df <- current()
+    surface <- identical(input$growthView, "surface")
+    axis <- function(labels, name, reverse = FALSE) {
+      list(title = name, tickmode = "array", tickvals = seq_along(labels),
+           ticktext = labels, autorange = if (reverse) "reversed" else TRUE)
+    }
+    x <- axis(names(df), "Archive columns")
+    y <- axis(rownames(df), "Archive rows", TRUE)
+    chart <- plotly::plot_ly(x = seq_len(ncol(df)), y = seq_len(nrow(df)), z = as.matrix(df),
+      type = if (surface) "surface" else "heatmap", colorscale = "Viridis",
+      colorbar = list(title = "Growth"), hovertemplate = "Row %{y} · Column %{x}<br>Growth %{z}<extra></extra>")
+    if (surface) {
+      plotly::layout(chart, scene = list(xaxis = x, yaxis = y, zaxis = list(title = "Growth")))
+    } else {
+      plotly::layout(chart, xaxis = x, yaxis = y)
+    }
+  })
 
   output$publishedEditor <- renderUI({
     entry <- req(record())
@@ -42,11 +65,13 @@ published_example <- function(input, output, session) {
     tagList(
       h4(paste(entry$a, "×", entry$b, "·", entry$model)),
       p(entry$endpoint, " · ", tags$a(href = paste0("catalogue/", entry$id, ".html"), "Study and source data")),
+      if (growth_only()) p(entry$axes, " Interaction scores are unavailable for this plate."),
       tags$details(id = "published-editor",
         tags$summary("Edit measurements"),
+        if (growth_only()) p("Apply changes to redraw the measured growth in this session.") else
         p("Columns show ", entry$a, " and rows show ", entry$b, ". Apply changes to recalculate this session’s plots."),
         div(style = "overflow-x:auto", tags$table(class = "table table-condensed",
-          tags$thead(tags$tr(tags$th(scope = "col", entry$unit),
+          tags$thead(tags$tr(tags$th(scope = "col", if (growth_only()) "Well" else entry$unit),
             lapply(names(df), function(x) tags$th(scope = "col", x)))),
           tags$tbody(body_rows))),
         tags$button(type = "button", class = "btn btn-primary", id = "apply-published", "Apply changes"),
@@ -75,5 +100,5 @@ published_example <- function(input, output, session) {
   output$downloadPublished <- downloadHandler(
     filename = function() paste0(req(record())$id, ".csv"),
     content = function(file) write.csv(current(), file, fileEncoding = "UTF-8"))
-  list(record = record, current = current)
+  list(record = record, current = current, growth_only = growth_only)
 }

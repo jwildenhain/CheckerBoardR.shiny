@@ -26,6 +26,7 @@ SYF = f"https://raw.githubusercontent.com/TangSoftwareLab/SynergyFinderR/{REV}/d
 BRAID = "https://braid.stjude.org/data/examples/"
 DRIVE = "https://drive.google.com/uc?authuser=0&id={}&export=download"
 SOURCES = {
+    "wildenhain.xlsx": ("https://chemgrid.org/download/supplementary-tables/SuppTable_S9_abbreviations_and_numbers.xlsx", "77ce14b0f767fd2af794ad639041acfaa534a8b6e5d04aef884322ac0afc6e97"),
     "cokol-original.zip": ("https://pmc-oa-opendata.s3.amazonaws.com/PMC3261710.1/msb201171-s1.zip", "73ed3e28b24fafdc8890e2b83bacde2d9159edc0ec4495456827c06953a110bb"),
     "cokoldata.csv": (BRAID + "cokoldata.csv", "b3a9760629755783f4729647cdf7c35554d7d6b8e045d4ee95b43a3c46a78918"),
     "breast": (DRIVE.format("1Dt3-DmsyJxWq2OBu6WkoOa9kLpFLAEEL"), "fd2049147919a4120d8e92aa5691ed6c3ca9fdc43be232b88f4634a2a919fcc0"),
@@ -35,6 +36,7 @@ SOURCES = {
     "es1data.csv": (BRAID + "es1data.csv", "3e57b73b5353abf69e775bc8edf3003eefc1622c532945ce5505935223456012"),
 }
 PAPERS = {
+    "wildenhain": ["Wildenhain et al. (2015) · ChemGRID", "Prediction of Synergism from Chemical-Genetic Interactions by Machine Learning", "10.1016/j.cels.2015.12.003"],
     "cokol": ["Cokol et al. (2011)", "Systematic exploration of synergistic drug pairs", "10.1038/msb.2011.71"],
     "ianevski": ["Ianevski et al. (2019)", "Prediction of drug combination effects with a minimal set of experiments", "10.1038/s42256-019-0122-4"],
     "mathews": ["Mathews Griner et al. (2014)", "High-throughput combinatorial screening identifies drugs that cooperate with ibrutinib to kill activated B-cell-like diffuse large B-cell lymphoma cells", "10.1073/pnas.1311846111"],
@@ -138,6 +140,9 @@ def yeast(files):
             if a+b in checks:
                 np.testing.assert_allclose(growth, pivot(checks[a+b])[2], atol=.0001)
                 verified += 1
+            # The second drug varies fastest in the flattened file. The ten BRAID
+            # examples above preserve file order. Figure S1 establishes named axes.
+            growth = growth.T
             drug_a,max_a = YEAST[a]
             drug_b,max_b = YEAST[b]
             call = CALL.get(frozenset([a,b]))
@@ -154,7 +159,7 @@ def yeast(files):
             record("cokol",drug_a,drug_b,"S. cerevisiae BY4741","µg/mL",
                    (np.linspace(0,max_a,8),np.linspace(0,max_b,8),growth),"cokol-original.zip",member,
                    "Integrated yeast growth (sum of OD595 readings)","viability",context,
-                   "Summed measurements 11–96 at each dose. Table I gives the maximum dose on each linear axis. The zero-dose growth sets the viability reference.",call)
+                   "Summed measurements 11–96 at each dose. Transposed the raw 8 × 8 blocks to match the named axes in Supplementary Figure 1. Table I gives the maximum dose on each linear axis. The zero-dose growth sets the viability reference.",call)
     assert verified == 10
 
 
@@ -218,6 +223,68 @@ def ewing(files):
                "Converted each log10 relative survival to 100 × 10^Act before averaging at each dose. Matched single-drug and vehicle measurements come from the same release. Converted molar concentrations to nM.")
 
 
+def chemgrid(files):
+    """Release only the 20 selected growth matrices. S9 is a pair register, not a plate map."""
+    source = ROOT / "catalogue/chemgrid.json"
+    assert hashlib.sha256(source.read_bytes()).hexdigest() == "5e0709eeddf68d5e84b2173332b45ad56527e57631f0fdc6ec56f574c154b4a9"
+    selection = json.loads(source.read_text())
+    sheet = openpyxl.load_workbook(files["wildenhain.xlsx"], read_only=True, data_only=True)
+    table = list(sheet["All checkerboards performed"].values)
+    assert len(selection) == len({frozenset((d["a"], d["b"])) for d in selection}) == 20
+    for rank, d in enumerate(selection, 1):
+        a, b, hours = d["a"], d["b"], d["time"]
+        row = table[d["s9_row"] - 1]
+        assert list(row[:2]) == d["s9_pair"] and row[7] == d["s9_strain"]
+        assert row[5] == hours or (a == "BTB07186" and row[5] == 18 and hours == 24)
+        ident = d["archive_id"]
+        slug = re.sub(r"[^a-z0-9]+", "-", f"wildenhain-{a}-{b}-{ident}".lower())
+        z = np.array(d["growth"])
+        assert slug not in records and z.shape == (8, 8) and np.isfinite(z).all()
+        # Keep physical well order. A/B order in S9 alone cannot establish the axes.
+        columns = [f"C{i}" for i in range(1, 9)]
+        rows = [f"R{i}" for i in range(1, 9)]
+        axes = "Which compound runs along each axis, the dose direction and concentrations remain unverified. R and C identify original rows and columns."
+        if ident in {"DRM_0328", "DRM_0333"}:
+            doses = ["DMSO", "0.05", "0.158", "0.5", "1.58", "5", "15.8", "50"]
+            columns = rows = [doses[0]] + [v + "µM" for v in doses[1:]]
+            axes = ("All 64 wells match the original workbook. Both axes increase from DMSO to 50 µM. "
+                    "The worksheet uses conflicting compound labels from another plate, so the compound assigned to each axis is unconfirmed.")
+        elif ident in {"DRM_0384", "DRM_0386", "DRM_0391"}:
+            axes = (f"The archive filename identifies {b} on columns (X) and {a} on rows (Y). "
+                    "Dose direction and concentrations are unverified. R and C identify original rows and columns.")
+        elif ident == "DRM_0290":
+            axes = "The filename marks both compounds as X. Compound assignment, direction and concentrations are unresolved."
+        elif ident == "DRM_0117":
+            axes = ("Growth rises toward the last corner. The control location, compound axes and concentrations are unresolved. "
+                    "The original order is retained.")
+        with (OUT / "matrices" / f"{slug}.csv").open("w") as f:
+            w = csv.writer(f, lineterminator="\n")
+            w.writerow([""] + columns)
+            for label, values in zip(rows, z):
+                w.writerow([label, *values])
+        strain = dict(pdr="pdr", wt="wild type")[row[7]]
+        if row[5] != hours:
+            strain = "strain unconfirmed"
+        model = f"S. cerevisiae · {strain} · {hours} h"
+        context = (f"This {hours}-hour yeast screen measured growth across 64 combinations of {a} and {b}. "
+                   f"It ranks {rank} of 20 by surface smoothness among the selected distinct ChemGRID pairs.")
+        detail = (f"ChemGRID archive {ident}, {d['date']}. The growth readings come from the authors’ archive. "
+                  f"Supplementary Table S9 lists the pair at {row[5]} h.")
+        if row[5] != hours:
+            detail += f" This {hours} h time point is an additional archive measurement."
+        if ident == "DRM_0052":
+            detail += " The time comes from the verification register and S9."
+        if ident in {"DRM_0384","DRM_0386","DRM_0391","DRM_0045","DRM_0052"}:
+            detail += " The archive filename and S9 differ in day/month order. The archive date is shown."
+        records[slug] = dict(id=slug, study="wildenhain", paper=PAPERS["wildenhain"],
+            a=a, b=b, model=model, unit="", kind="growth", rows=8, cols=8, axes=axes,
+            source=SOURCES["wildenhain.xlsx"][0], sha256=SOURCES["wildenhain.xlsx"][1],
+            location=f'All checkerboards performed, row {d["s9_row"]}', archive_id=ident,
+            filename=d["file"], endpoint="Measured growth", abstract=context, method=detail,
+            paper_call=None, score=None, label="Growth only", low=None, high=None)
+    sheet.close()
+
+
 if __name__ == "__main__":
     cache = Path(sys.argv[1])
     cache.mkdir(parents=True,exist_ok=True)
@@ -225,7 +292,9 @@ if __name__ == "__main__":
     for name,(url,digest) in SOURCES.items():
         path = cache / ("cbr-"+name)
         if not path.exists():
-            urllib.request.urlretrieve(url,path)
+            request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 CheckerBoardR"})
+            with urllib.request.urlopen(request, timeout=60) as response:
+                path.write_bytes(response.read())
         if hashlib.sha256(path.read_bytes()).hexdigest()!=digest:
             raise ValueError(f"Source checksum mismatch for {name}")
         files[name] = path
@@ -236,4 +305,6 @@ if __name__ == "__main__":
     synergyfinder(files)
     ewing(files)
     assert len(records)==396
+    chemgrid(files)
+    assert len(records)==416
     (OUT/"records.json").write_text(json.dumps(list(records.values()),ensure_ascii=False,indent=1)+"\n")

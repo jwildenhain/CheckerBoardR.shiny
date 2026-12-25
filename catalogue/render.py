@@ -83,6 +83,8 @@ def _load_matrix_data(r):
     doses_a = [v.removesuffix(r["unit"]) for v in rows[0][1:]]
     doses_b = [row[0].removesuffix(r["unit"]) for row in rows[1:]]
     vals = [[float(v) for v in row[1:]] for row in rows[1:]]
+    if r["kind"] == "growth":
+        return doses_a, doses_b, vals, None, None
     ctrl = vals[0][0]
     inh = []
     for row in vals:
@@ -191,10 +193,13 @@ def matrix(r, doses_a, doses_b, vals, inh, highlight):
             cells.append(f'<td{mark} style="background:rgba(0,139,133,{alpha:.3f})" title="{escape(str(v))}">{fnum(v)}</td>')
         lines.append(f'<tr><th scope="row">{escape(dose_b)}</th>{"".join(cells)}</tr>')
     cap_id = "measured-plate-caption"
+    caption = "Measured growth · original plate order" if r["kind"] == "growth" else (
+        f'{escape(r["endpoint"])} · {escape(r["b"])} down, {escape(r["a"])} across ({escape(r["unit"])})')
+    corner = "Well" if r["kind"] == "growth" else "Dose"
     return (
         f'<div class="scroll table-wrapper" tabindex="0" role="region" aria-labelledby="{cap_id}">'
-        f'<table class="plate"><caption id="{cap_id}">{escape(r["endpoint"])} · {escape(r["b"])} down, {escape(r["a"])} across ({escape(r["unit"])})</caption>'
-        f'<thead><tr><th scope="col">Dose</th>{header}</tr></thead><tbody>{"".join(lines)}</tbody></table></div>'
+        f'<table class="plate"><caption id="{cap_id}">{caption}</caption>'
+        f'<thead><tr><th scope="col">{corner}</th>{header}</tr></thead><tbody>{"".join(lines)}</tbody></table></div>'
     )
 
 
@@ -219,7 +224,37 @@ def surface_smoothness(values):
     return score, well, peak, direction
 
 
+def growth_page(r):
+    x, y, z, _, _ = _load_matrix_data(r)
+    surface, well, _, _ = surface_smoothness(z)
+    title = f'{r["a"]} × {r["b"]} in {r["model"]}'
+    author, paper, doi = r["paper"]
+    body = f'''<p class="eyebrow">{escape(author)} · {escape(r["model"])}</p>
+<h1>{escape(r["a"])} × {escape(r["b"])}</h1>
+<p class="lede">{escape(r["abstract"])}</p>
+<div class="actions">{link("../?example=" + r["id"], "Open in CheckerBoardR", "button")} {link("matrices/" + r["id"] + ".csv", "Download matrix CSV")}</div>
+<h2>Growth in original well order</h2>
+<p id="reversal-note"><b>Surface smoothness {surface:.2f} / 100</b> · {escape(r["axes"])} Interaction scores are withheld until the dose map is confirmed.</p>
+{matrix(r, x, y, z, z, well)}
+<p class="muted">Darker cells show higher measured growth. The outlined well marks the largest local reversal.</p>
+<details><summary>How surface smoothness is calculated</summary><p>{escape(SMOOTHNESS)}</p></details>
+<h2>Archive and study</h2><p>{escape(r["method"])}</p>
+<p>Growth file · <code>{escape(r["filename"])}</code></p>
+<p>{link(r["source"], "ChemGRID Supplementary Table S9")} · {escape(r["location"])}</p>
+<p>Wildenhain et al. (2015). {link("https://doi.org/" + doi, paper)}.</p>
+<p>Related data descriptor · {link("https://doi.org/10.1038/sdata.2016.95", "Wildenhain et al., Scientific Data (2016)")}.</p>
+<p>{link("index.html?search=chemgrid&sort=surface&dir=desc", "Browse the 20 ChemGRID pairs by smoothness")}</p>'''
+    page(r["id"] + ".html", title, r["abstract"], body, structured_data={
+        "@context": "https://schema.org", "@type": "Dataset", "name": title,
+        "description": r["abstract"] + " " + r["axes"], "identifier": r["archive_id"],
+        "url": BASE + r["id"] + ".html", "citation": "https://doi.org/" + doi,
+        "variableMeasured": r["endpoint"], "distribution": {"@type": "DataDownload",
+            "encodingFormat": "text/csv", "contentUrl": BASE + "matrices/" + r["id"] + ".csv"}})
+
+
 def details(r):
+    if r["kind"] == "growth":
+        return growth_page(r)
     a, b, model = map(escape, (r["a"], r["b"], r["model"]))
     title = f'{r["a"]} × {r["b"]} in {r["model"]}'
     author, paper, doi = r["paper"]
@@ -237,6 +272,8 @@ def details(r):
         if r["study"] == "stewart"
         else ""
     )
+    if r["study"] == "cokol":
+        secondary = " · " + link(r["source"].replace("s1.zip", "s2.pdf"), "Supplementary Figure 1 (labelled axes)")
     unit = escape(r["unit"])
     doses_a, doses_b, vals, inh, bliss = _load_matrix_data(r)
     svg_html = bliss_svg(r, doses_a, doses_b, bliss)
@@ -322,14 +359,16 @@ def catalogue():
         paper = r["paper_call"] or ""
         author = r["paper"][0]
         surface, _, _, _ = surface_smoothness(_load_matrix_data(r)[2])
+        mean = "" if r["score"] is None else r["score"]
+        display = "—" if r["score"] is None else f'{mean:+.1f}'
         rows.append(
             f'''<tr data-study="{escape(author)}" data-bliss="{escape(r['label'])}" data-paper="{paper}">
 <td>{link(r["id"] + ".html", r["a"] + " × " + r["b"])}</td><td>{escape(author)}</td><td>{escape(r["model"])}</td>
 <td data-value="{escape(paper)}">{escape(paper) or '—'}</td>
-<td class="score" data-value="{r["score"]}">{r["score"]:+.1f}<small>{escape(r["label"])}</small></td>
+<td class="score" data-value="{mean}">{display}<small>{escape(r["label"])}</small></td>
 <td class="score smoothness" data-value="{surface}">{surface:.2f}<span aria-hidden="true" style="--score:{surface:.2f}%"></span></td></tr>'''
         )
-    featured = []
+    featured = [link("index.html?search=chemgrid&sort=surface&dir=desc", "Top 20 ChemGRID growth grids")]
     for a, b in [("Latrunculin B", "Tacrolimus"), ("Rapamycin", "Tacrolimus")]:
         r = next(r for r in RECORDS if r["a"] == a and r["b"] == b)
         featured.append(link(r["id"] + ".html", f'{r["paper_call"]} · {a} × {b}'))
@@ -339,29 +378,29 @@ def catalogue():
         "@context": "https://schema.org",
         "@type": "DataCatalog",
         "name": "CheckerBoardR Published Drug Combination Checkerboards",
-        "description": f"Searchable catalogue of {len(RECORDS)} measured drug combination checkerboard dose-response matrices from {len(studies)} peer-reviewed studies.",
+        "description": f"Searchable catalogue of {len(RECORDS)} measured drug combination checkerboard dose-response matrices including 20 ChemGRID archive grids.",
         "url": BASE + "index.html",
         "isAccessibleForFree": True,
         "publisher": {"@type": "Organization", "name": "ChemGrid", "url": "https://chemgrid.org/"},
     }
 
     body = f'''<p class="eyebrow">CheckerBoardR research catalogue</p><h1>Published checkerboards</h1>
-<p class="lede">Explore {len(RECORDS)} measured dose-response matrices from {len(studies)} experimental studies. Choose a drug pair to inspect its Bliss heatmap and measurements, read the source paper, or open an editable interactive analysis.</p>
-<p class="examples">From the same yeast study &nbsp; {" &nbsp; / &nbsp; ".join(featured)}</p>
+<p class="lede">Explore {len(RECORDS)} measured dose-response matrices including 20 growth grids from the ChemGRID archive. Inspect the measurements, read the source study or open an editable copy in CheckerBoardR.</p>
+<p class="examples">Featured &nbsp; {" &nbsp; / &nbsp; ".join(featured)}</p>
 <search aria-label="Search and filter published checkerboards"><section class="filters"><label>Search <input type="search" id="search" placeholder="Drug, cell line or author" autocorrect="off" autocapitalize="none" spellcheck="false"></label>
-{select("study", "Study", studies)}{select("paper", "Published call", ["Synergy", "Antagonism", "Independent"])}{select("bliss", "Catalogue Bliss", ["Synergy", "Antagonism", "Within ±10 points"])}</section></search>
-<p class="score-note"><b>Surface smoothness (0–100)</b> measures how consistently responses rise or fall along each row and column. Sort low to high to inspect spikes and dips. The score alone cannot identify pipetting errors. <b>Mean Bliss</b> measures interaction in percentage points (pp).</p>
+{select("study", "Study", studies)}{select("paper", "Published call", ["Synergy", "Antagonism", "Independent"])}{select("bliss", "Catalogue Bliss", ["Synergy", "Antagonism", "Within ±10 points", "Growth only"])}</section></search>
+<p class="score-note"><b>Surface smoothness (0–100)</b> measures how consistently responses rise or fall along each row and column. Sort low to high to inspect spikes and dips. The score alone cannot identify pipetting errors. <b>Mean Bliss</b> measures interaction in percentage points (pp). Growth-only records have incomplete dose maps and omit interaction scores.</p>
 <details class="score-method"><summary>How to read the smoothness score</summary><p>{escape(SMOOTHNESS)}</p></details>
 <div class="sort-info"><strong id="count" aria-live="polite">{len(RECORDS)} matrices</strong><span>Select a column heading to sort. Select it again to reverse.</span></div>
 <div class="scroll table-wrapper" tabindex="0" role="region" aria-label="Published checkerboards table"><table class="results"><thead><tr>{headers}</tr></thead>
 <tbody>{"".join(rows)}</tbody></table></div>
-<details><summary>Coverage and interpretation</summary><p>Coverage includes all 175 distinct-drug yeast experiments from Cokol’s supplement, the 210 DECREASE matrices, seven ES1 grids from the BRAID release, and two examples each from the Mathews Griner and O’Neil screens supplied by SynergyFinder. Each row represents one drug pair in one model system.</p>
+<details><summary>Coverage and interpretation</summary><p>The 20 ChemGRID pairs are selected by smoothness, one time point per pair. They retain the original well order. The other 396 grids include all 175 distinct-drug yeast experiments from Cokol’s supplement, the 210 DECREASE matrices, seven ES1 grids from the BRAID release, and two examples each from the Mathews Griner and O’Neil screens supplied by SynergyFinder. Each row represents one drug pair in one model system.</p>
 <p>Published calls were transcribed for the unambiguous pairs in Cokol Figure 3A. A dash means a paper-level call has not been assigned here. Numerical Bliss scores are catalogue reanalyses. {escape(METHOD)}</p></details>
 <script src="search.js?v=2" defer></script>'''
     page(
         "index.html",
         "Published drug combination checkerboards",
-        "Search 396 measured drug combination grids by drug, study, model system or interaction, view Bliss heatmaps, and open them in CheckerBoardR.",
+        "Search 416 measured drug combination grids by drug, study, model system or interaction, view Bliss heatmaps, and open them in CheckerBoardR.",
         body,
         structured_data=catalog_ld,
     )

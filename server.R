@@ -407,6 +407,8 @@ shinyServer(function(input, output, session) {
   
   # *** Perform robust synergy calculations reactive pipeline ***
   synergyResults <- reactive({
+    # Archive coordinates must never enter the dose-dependent model pipeline.
+    req(!published$growth_only())
     matrices <- analysisMatrices()
     if (is.null(matrices)) return(NULL)
     df <- matrices[[1]]
@@ -532,6 +534,7 @@ shinyServer(function(input, output, session) {
   
   # *** Render modern 2D and 1D ggplot plots ***
   output$ggplotPlot <- renderPlot({
+    req(!published$growth_only())
     tryCatch({
       res <- synergyResults()
       if (is.null(res)) return(NULL)

@@ -1,23 +1,23 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Published drug combination checkerboards · CheckerBoardR</title><meta name="description" content="Search 396 measured drug combination grids by drug, study, model system or interaction, view Bliss heatmaps, and open them in CheckerBoardR.">
+<title>Published drug combination checkerboards · CheckerBoardR</title><meta name="description" content="Search 416 measured drug combination grids by drug, study, model system or interaction, view Bliss heatmaps, and open them in CheckerBoardR.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://checkerboardr.chemgrid.org/catalogue/index.html">
 <meta property="og:type" content="website"><meta property="og:site_name" content="CheckerBoardR">
 <meta property="og:title" content="Published drug combination checkerboards · CheckerBoardR">
-<meta property="og:description" content="Search 396 measured drug combination grids by drug, study, model system or interaction, view Bliss heatmaps, and open them in CheckerBoardR.">
+<meta property="og:description" content="Search 416 measured drug combination grids by drug, study, model system or interaction, view Bliss heatmaps, and open them in CheckerBoardR.">
 <meta property="og:url" content="https://checkerboardr.chemgrid.org/catalogue/index.html"><meta property="og:image" content="https://checkerboardr.chemgrid.org/checkerboardr-synergy-heatmap.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?v=2"><script type="application/ld+json">{"@context":"https://schema.org","@type":"DataCatalog","name":"CheckerBoardR Published Drug Combination Checkerboards","description":"Searchable catalogue of 396 measured drug combination checkerboard dose-response matrices from 5 peer-reviewed studies.","url":"https://checkerboardr.chemgrid.org/catalogue/index.html","isAccessibleForFree":true,"publisher":{"@type":"Organization","name":"ChemGrid","url":"https://chemgrid.org/"}}</script></head>
+<link rel="stylesheet" href="style.css?v=2"><script type="application/ld+json">{"@context":"https://schema.org","@type":"DataCatalog","name":"CheckerBoardR Published Drug Combination Checkerboards","description":"Searchable catalogue of 416 measured drug combination checkerboard dose-response matrices including 20 ChemGRID archive grids.","url":"https://checkerboardr.chemgrid.org/catalogue/index.html","isAccessibleForFree":true,"publisher":{"@type":"Organization","name":"ChemGrid","url":"https://chemgrid.org/"}}</script></head>
 <body><header><nav aria-label="Primary"><a class="" href="../">CheckerBoardR</a><span>/</span><a class="" href="index.html">Published checkerboards</a><span>/</span><a class="" href="../fici-calculator.html">FICI calculator</a></nav></header>
 <main><p class="eyebrow">CheckerBoardR research catalogue</p><h1>Published checkerboards</h1>
-<p class="lede">Explore 396 measured dose-response matrices from 5 experimental studies. Choose a drug pair to inspect its Bliss heatmap and measurements, read the source paper, or open an editable interactive analysis.</p>
-<p class="examples">From the same yeast study &nbsp; <a class="" href="cokol-latrunculin-b-tacrolimus-s-cerevisiae-by4741-dataset-lat-tac-txt.html">Synergy · Latrunculin B × Tacrolimus</a> &nbsp; / &nbsp; <a class="" href="cokol-rapamycin-tacrolimus-s-cerevisiae-by4741-dataset-rap-tac-txt.html">Antagonism · Rapamycin × Tacrolimus</a></p>
+<p class="lede">Explore 416 measured dose-response matrices including 20 growth grids from the ChemGRID archive. Inspect the measurements, read the source study or open an editable copy in CheckerBoardR.</p>
+<p class="examples">Featured &nbsp; <a class="" href="index.html?search=chemgrid&amp;sort=surface&amp;dir=desc">Top 20 ChemGRID growth grids</a> &nbsp; / &nbsp; <a class="" href="cokol-latrunculin-b-tacrolimus-s-cerevisiae-by4741-dataset-lat-tac-txt.html">Synergy · Latrunculin B × Tacrolimus</a> &nbsp; / &nbsp; <a class="" href="cokol-rapamycin-tacrolimus-s-cerevisiae-by4741-dataset-rap-tac-txt.html">Antagonism · Rapamycin × Tacrolimus</a></p>
 <search aria-label="Search and filter published checkerboards"><section class="filters"><label>Search <input type="search" id="search" placeholder="Drug, cell line or author" autocorrect="off" autocapitalize="none" spellcheck="false"></label>
-<label>Study<select id="study"><option value="">All</option><option>Cokol et al. (2011)</option><option>Ianevski et al. (2019)</option><option>Mathews Griner et al. (2014)</option><option>O’Neil et al. (2016)</option><option>Stewart et al. (2014)</option></select></label><label>Published call<select id="paper"><option value="">All</option><option>Synergy</option><option>Antagonism</option><option>Independent</option></select></label><label>Catalogue Bliss<select id="bliss"><option value="">All</option><option>Synergy</option><option>Antagonism</option><option>Within ±10 points</option></select></label></section></search>
-<p class="score-note"><b>Surface smoothness (0–100)</b> measures how consistently responses rise or fall along each row and column. Sort low to high to inspect spikes and dips. The score alone cannot identify pipetting errors. <b>Mean Bliss</b> measures interaction in percentage points (pp).</p>
+<label>Study<select id="study"><option value="">All</option><option>Cokol et al. (2011)</option><option>Ianevski et al. (2019)</option><option>Mathews Griner et al. (2014)</option><option>O’Neil et al. (2016)</option><option>Stewart et al. (2014)</option><option>Wildenhain et al. (2015) · ChemGRID</option></select></label><label>Published call<select id="paper"><option value="">All</option><option>Synergy</option><option>Antagonism</option><option>Independent</option></select></label><label>Catalogue Bliss<select id="bliss"><option value="">All</option><option>Synergy</option><option>Antagonism</option><option>Within ±10 points</option><option>Growth only</option></select></label></section></search>
+<p class="score-note"><b>Surface smoothness (0–100)</b> measures how consistently responses rise or fall along each row and column. Sort low to high to inspect spikes and dips. The score alone cannot identify pipetting errors. <b>Mean Bliss</b> measures interaction in percentage points (pp). Growth-only records have incomplete dose maps and omit interaction scores.</p>
 <details class="score-method"><summary>How to read the smoothness score</summary><p>For each row and column, take the absolute difference between the first and last measurement. Sum these differences, divide by the sum of all absolute steps between adjacent wells, and multiply by 100. This uses the measured grid before clipping or fitting, including the single-agent axes. A steep but consistently rising or falling line contributes no penalty. A completely flat grid scores 100 by convention. The score uses dose order, not dose spacing. Compare similar grids within a study. Small fluctuations on a nearly flat surface, genuine biological responses and measurement noise can all lower the score. It cannot diagnose pipetting errors.</p></details>
-<div class="sort-info"><strong id="count" aria-live="polite">396 matrices</strong><span>Select a column heading to sort. Select it again to reverse.</span></div>
+<div class="sort-info"><strong id="count" aria-live="polite">416 matrices</strong><span>Select a column heading to sort. Select it again to reverse.</span></div>
 <div class="scroll table-wrapper" tabindex="0" role="region" aria-label="Published checkerboards table"><table class="results"><thead><tr><th scope="col"><button type="button" data-sort="pair">Drug pair<span aria-hidden="true"></span></button></th><th scope="col"><button type="button" data-sort="study">Study<span aria-hidden="true"></span></button></th><th scope="col"><button type="button" data-sort="model">Model system<span aria-hidden="true"></span></button></th><th scope="col"><button type="button" data-sort="paper">Published call<span aria-hidden="true"></span></button></th><th scope="col"><button type="button" data-sort="mean" data-type="number">Mean Bliss (pp)<span aria-hidden="true"></span></button></th><th scope="col"><button type="button" data-sort="surface" data-type="number">Surface smoothness<span aria-hidden="true"></span></button></th></tr></thead>
 <tbody><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="cokol-5-fluorouracil-benomyl-s-cerevisiae-by4741-dataset-5fu-ben-txt.html">5-Fluorouracil × Benomyl</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
@@ -26,11 +26,11 @@
 <td class="score smoothness" data-value="83.29463069814305">83.29<span aria-hidden="true" style="--score:83.29%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="cokol-5-fluorouracil-latrunculin-b-s-cerevisiae-by4741-dataset-5fu-lat-txt.html">5-Fluorouracil × Latrunculin B</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
-<td class="score" data-value="-2.2487699156149614">-2.2<small>Within ±10 points</small></td>
+<td class="score" data-value="-2.248769915614961">-2.2<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="94.67670120548136">94.68<span aria-hidden="true" style="--score:94.68%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="cokol-5-fluorouracil-pentamidine-s-cerevisiae-by4741-dataset-5fu-pen-txt.html">5-Fluorouracil × Pentamidine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
-<td class="score" data-value="0.31923451269861747">+0.3<small>Within ±10 points</small></td>
+<td class="score" data-value="0.31923451269861763">+0.3<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="99.8144961796268">99.81<span aria-hidden="true" style="--score:99.81%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="cokol-5-fluorouracil-staurosporine-s-cerevisiae-by4741-dataset-5fu-sta-txt.html">5-Fluorouracil × Staurosporine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
@@ -94,7 +94,7 @@
 <td class="score smoothness" data-value="90.36277733948003">90.36<span aria-hidden="true" style="--score:90.36%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="cokol-amphotericin-b-staurosporine-s-cerevisiae-by4741-dataset-amb-sta-txt.html">Amphotericin B × Staurosporine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
-<td class="score" data-value="-2.768154277223444">-2.8<small>Within ±10 points</small></td>
+<td class="score" data-value="-2.7681542772234438">-2.8<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="81.989219650097">81.99<span aria-hidden="true" style="--score:81.99%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Antagonism" data-paper="">
 <td><a class="" href="cokol-amphotericin-b-tacrolimus-s-cerevisiae-by4741-dataset-amb-tac-txt.html">Amphotericin B × Tacrolimus</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
@@ -106,7 +106,7 @@
 <td class="score smoothness" data-value="74.24724494041494">74.25<span aria-hidden="true" style="--score:74.25%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="cokol-anisomycin-benomyl-s-cerevisiae-by4741-dataset-ani-ben-txt.html">Anisomycin × Benomyl</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
-<td class="score" data-value="-0.11925318307369667">-0.1<small>Within ±10 points</small></td>
+<td class="score" data-value="-0.1192531830736966">-0.1<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="91.49131649009435">91.49<span aria-hidden="true" style="--score:91.49%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="cokol-anisomycin-latrunculin-b-s-cerevisiae-by4741-dataset-ani-lat-txt.html">Anisomycin × Latrunculin B</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
@@ -158,11 +158,11 @@
 <td class="score smoothness" data-value="99.00621465763396">99.01<span aria-hidden="true" style="--score:99.01%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="Antagonism">
 <td><a class="" href="cokol-benomyl-calyculin-a-s-cerevisiae-by4741-dataset-ben-cal-txt.html">Benomyl × Calyculin A</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Antagonism">Antagonism</td>
-<td class="score" data-value="-4.464582279528284">-4.5<small>Within ±10 points</small></td>
+<td class="score" data-value="-4.464582279528285">-4.5<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="98.15121846793711">98.15<span aria-hidden="true" style="--score:98.15%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="cokol-benomyl-cccp-s-cerevisiae-by4741-dataset-ben-c3p-txt.html">Benomyl × CCCP</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
-<td class="score" data-value="-9.163735575906486">-9.2<small>Within ±10 points</small></td>
+<td class="score" data-value="-9.163735575906484">-9.2<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="97.04337018135251">97.04<span aria-hidden="true" style="--score:97.04%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Antagonism" data-paper="">
 <td><a class="" href="cokol-benomyl-chlorzoxazone-s-cerevisiae-by4741-dataset-ben-chl-txt.html">Benomyl × Chlorzoxazone</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
@@ -206,7 +206,7 @@
 <td class="score smoothness" data-value="97.64214050822123">97.64<span aria-hidden="true" style="--score:97.64%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="Synergy">
 <td><a class="" href="cokol-benomyl-pentamidine-s-cerevisiae-by4741-dataset-ben-pen-txt.html">Benomyl × Pentamidine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Synergy">Synergy</td>
-<td class="score" data-value="0.5540932382494451">+0.6<small>Within ±10 points</small></td>
+<td class="score" data-value="0.5540932382494455">+0.6<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="95.6221743016566">95.62<span aria-hidden="true" style="--score:95.62%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="cokol-benomyl-quinomycin-s-cerevisiae-by4741-dataset-ben-qmy-txt.html">Benomyl × Quinomycin</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
@@ -218,11 +218,11 @@
 <td class="score smoothness" data-value="95.39421330664766">95.39<span aria-hidden="true" style="--score:95.39%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="Independent">
 <td><a class="" href="cokol-benomyl-rapamycin-s-cerevisiae-by4741-dataset-ben-rap-txt.html">Benomyl × Rapamycin</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Independent">Independent</td>
-<td class="score" data-value="-4.5383453708835555">-4.5<small>Within ±10 points</small></td>
+<td class="score" data-value="-4.538345370883556">-4.5<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="96.65473381680366">96.65<span aria-hidden="true" style="--score:96.65%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="Antagonism">
 <td><a class="" href="cokol-benomyl-staurosporine-s-cerevisiae-by4741-dataset-ben-sta-txt.html">Benomyl × Staurosporine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Antagonism">Antagonism</td>
-<td class="score" data-value="-5.031730346934888">-5.0<small>Within ±10 points</small></td>
+<td class="score" data-value="-5.031730346934889">-5.0<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="76.61768188923585">76.62<span aria-hidden="true" style="--score:76.62%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="cokol-benomyl-tacrolimus-s-cerevisiae-by4741-dataset-ben-tac-txt.html">Benomyl × Tacrolimus</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
@@ -298,7 +298,7 @@
 <td class="score smoothness" data-value="98.83998038235978">98.84<span aria-hidden="true" style="--score:98.84%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="Antagonism">
 <td><a class="" href="cokol-bromopyruvate-calyculin-a-s-cerevisiae-by4741-dataset-bro-cal-txt.html">Bromopyruvate × Calyculin A</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Antagonism">Antagonism</td>
-<td class="score" data-value="-0.4312556182449146">-0.4<small>Within ±10 points</small></td>
+<td class="score" data-value="-0.43125561824491476">-0.4<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="93.58991915808504">93.59<span aria-hidden="true" style="--score:93.59%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="Antagonism">
 <td><a class="" href="cokol-bromopyruvate-dyclonine-s-cerevisiae-by4741-dataset-bro-dyc-txt.html">Bromopyruvate × Dyclonine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Antagonism">Antagonism</td>
@@ -310,7 +310,7 @@
 <td class="score smoothness" data-value="97.77109822712427">97.77<span aria-hidden="true" style="--score:97.77%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="Antagonism">
 <td><a class="" href="cokol-bromopyruvate-haloperidol-s-cerevisiae-by4741-dataset-bro-hal-txt.html">Bromopyruvate × Haloperidol</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Antagonism">Antagonism</td>
-<td class="score" data-value="-2.5198527591952815">-2.5<small>Within ±10 points</small></td>
+<td class="score" data-value="-2.519852759195281">-2.5<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="83.49906179809169">83.50<span aria-hidden="true" style="--score:83.50%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="Antagonism">
 <td><a class="" href="cokol-bromopyruvate-latrunculin-b-s-cerevisiae-by4741-dataset-bro-lat-txt.html">Bromopyruvate × Latrunculin B</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Antagonism">Antagonism</td>
@@ -322,11 +322,11 @@
 <td class="score smoothness" data-value="96.06570418908599">96.07<span aria-hidden="true" style="--score:96.07%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="Antagonism">
 <td><a class="" href="cokol-bromopyruvate-rapamycin-s-cerevisiae-by4741-dataset-bro-rap-txt.html">Bromopyruvate × Rapamycin</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Antagonism">Antagonism</td>
-<td class="score" data-value="-0.5245213636735921">-0.5<small>Within ±10 points</small></td>
+<td class="score" data-value="-0.524521363673592">-0.5<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="87.54455189564854">87.54<span aria-hidden="true" style="--score:87.54%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="Antagonism">
 <td><a class="" href="cokol-bromopyruvate-staurosporine-s-cerevisiae-by4741-dataset-bro-sta-txt.html">Bromopyruvate × Staurosporine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Antagonism">Antagonism</td>
-<td class="score" data-value="-8.870094440829309">-8.9<small>Within ±10 points</small></td>
+<td class="score" data-value="-8.870094440829307">-8.9<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="73.65801345276685">73.66<span aria-hidden="true" style="--score:73.66%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="Antagonism">
 <td><a class="" href="cokol-bromopyruvate-tacrolimus-s-cerevisiae-by4741-dataset-bro-tac-txt.html">Bromopyruvate × Tacrolimus</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Antagonism">Antagonism</td>
@@ -338,8 +338,16 @@
 <td class="score smoothness" data-value="98.87270976349211">98.87<span aria-hidden="true" style="--score:98.87%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="Antagonism">
 <td><a class="" href="cokol-bromopyruvate-tunicamycin-s-cerevisiae-by4741-dataset-bro-tun-txt.html">Bromopyruvate × Tunicamycin</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Antagonism">Antagonism</td>
-<td class="score" data-value="8.596820175631942">+8.6<small>Within ±10 points</small></td>
-<td class="score smoothness" data-value="98.67600023141068">98.68<span aria-hidden="true" style="--score:98.68%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Synergy" data-paper="Synergy">
+<td class="score" data-value="8.59682017563194">+8.6<small>Within ±10 points</small></td>
+<td class="score smoothness" data-value="98.67600023141068">98.68<span aria-hidden="true" style="--score:98.68%"></span></td></tr><tr data-study="Wildenhain et al. (2015) · ChemGRID" data-bliss="Growth only" data-paper="">
+<td><a class="" href="wildenhain-btb07186-butamben-drm-0210.html">BTB07186 × Butamben</a></td><td>Wildenhain et al. (2015) · ChemGRID</td><td>S. cerevisiae · strain unconfirmed · 24 h</td>
+<td data-value="">—</td>
+<td class="score" data-value="">—<small>Growth only</small></td>
+<td class="score smoothness" data-value="90.65349321293502">90.65<span aria-hidden="true" style="--score:90.65%"></span></td></tr><tr data-study="Wildenhain et al. (2015) · ChemGRID" data-bliss="Growth only" data-paper="">
+<td><a class="" href="wildenhain-btb07186-peucenin-drm-0216.html">BTB07186 × Peucenin</a></td><td>Wildenhain et al. (2015) · ChemGRID</td><td>S. cerevisiae · strain unconfirmed · 24 h</td>
+<td data-value="">—</td>
+<td class="score" data-value="">—<small>Growth only</small></td>
+<td class="score smoothness" data-value="83.91153951919875">83.91<span aria-hidden="true" style="--score:83.91%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Synergy" data-paper="Synergy">
 <td><a class="" href="cokol-calyculin-a-dyclonine-s-cerevisiae-by4741-dataset-cal-dyc-txt.html">Calyculin A × Dyclonine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Synergy">Synergy</td>
 <td class="score" data-value="22.302403818336735">+22.3<small>Synergy</small></td>
@@ -354,7 +362,7 @@
 <td class="score smoothness" data-value="97.11408618179682">97.11<span aria-hidden="true" style="--score:97.11%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Synergy" data-paper="Antagonism">
 <td><a class="" href="cokol-calyculin-a-latrunculin-b-s-cerevisiae-by4741-dataset-cal-lat-txt.html">Calyculin A × Latrunculin B</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Antagonism">Antagonism</td>
-<td class="score" data-value="10.754849797184294">+10.8<small>Synergy</small></td>
+<td class="score" data-value="10.754849797184297">+10.8<small>Synergy</small></td>
 <td class="score smoothness" data-value="99.42940970524323">99.43<span aria-hidden="true" style="--score:99.43%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Synergy" data-paper="Synergy">
 <td><a class="" href="cokol-calyculin-a-pentamidine-s-cerevisiae-by4741-dataset-cal-pen-txt.html">Calyculin A × Pentamidine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Synergy">Synergy</td>
@@ -362,11 +370,11 @@
 <td class="score smoothness" data-value="99.78785770905597">99.79<span aria-hidden="true" style="--score:99.79%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="Antagonism">
 <td><a class="" href="cokol-calyculin-a-rapamycin-s-cerevisiae-by4741-dataset-cal-rap-txt.html">Calyculin A × Rapamycin</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Antagonism">Antagonism</td>
-<td class="score" data-value="2.038914779482222">+2.0<small>Within ±10 points</small></td>
+<td class="score" data-value="2.038914779482223">+2.0<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="82.204703595724">82.20<span aria-hidden="true" style="--score:82.20%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="Antagonism">
 <td><a class="" href="cokol-calyculin-a-staurosporine-s-cerevisiae-by4741-dataset-cal-sta-txt.html">Calyculin A × Staurosporine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Antagonism">Antagonism</td>
-<td class="score" data-value="2.8034869232529407">+2.8<small>Within ±10 points</small></td>
+<td class="score" data-value="2.803486923252941">+2.8<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="84.93106916101948">84.93<span aria-hidden="true" style="--score:84.93%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Synergy" data-paper="Independent">
 <td><a class="" href="cokol-calyculin-a-tacrolimus-s-cerevisiae-by4741-dataset-cal-tac-txt.html">Calyculin A × Tacrolimus</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Independent">Independent</td>
@@ -386,7 +394,7 @@
 <td class="score smoothness" data-value="86.60669904398769">86.61<span aria-hidden="true" style="--score:86.61%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="cokol-cantharidin-pentamidine-s-cerevisiae-by4741-dataset-can-pen-txt.html">Cantharidin × Pentamidine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
-<td class="score" data-value="0.9320123655727345">+0.9<small>Within ±10 points</small></td>
+<td class="score" data-value="0.9320123655727344">+0.9<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="98.31706745094807">98.32<span aria-hidden="true" style="--score:98.32%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Antagonism" data-paper="">
 <td><a class="" href="cokol-cantharidin-staurosporine-s-cerevisiae-by4741-dataset-can-sta-txt.html">Cantharidin × Staurosporine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
@@ -398,7 +406,7 @@
 <td class="score smoothness" data-value="76.5821580846179">76.58<span aria-hidden="true" style="--score:76.58%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="cokol-cantharidin-terbinafine-s-cerevisiae-by4741-dataset-can-ter-txt.html">Cantharidin × Terbinafine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
-<td class="score" data-value="-6.426676569204438">-6.4<small>Within ±10 points</small></td>
+<td class="score" data-value="-6.426676569204437">-6.4<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="94.14931717921509">94.15<span aria-hidden="true" style="--score:94.15%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="cokol-cccp-latrunculin-b-s-cerevisiae-by4741-dataset-c3p-lat-txt.html">CCCP × Latrunculin B</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
@@ -410,7 +418,7 @@
 <td class="score smoothness" data-value="98.27143034560103">98.27<span aria-hidden="true" style="--score:98.27%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="cokol-cccp-staurosporine-s-cerevisiae-by4741-dataset-c3p-sta-txt.html">CCCP × Staurosporine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
-<td class="score" data-value="-1.5538736462790448">-1.6<small>Within ±10 points</small></td>
+<td class="score" data-value="-1.5538736462790446">-1.6<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="93.95286124272167">93.95<span aria-hidden="true" style="--score:93.95%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Antagonism" data-paper="">
 <td><a class="" href="cokol-cccp-tacrolimus-s-cerevisiae-by4741-dataset-c3p-tac-txt.html">CCCP × Tacrolimus</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
@@ -438,8 +446,12 @@
 <td class="score smoothness" data-value="96.7205132957054">96.72<span aria-hidden="true" style="--score:96.72%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Antagonism" data-paper="">
 <td><a class="" href="cokol-chlorzoxazone-terbinafine-s-cerevisiae-by4741-dataset-chl-ter-txt.html">Chlorzoxazone × Terbinafine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
-<td class="score" data-value="-19.849011088111226">-19.8<small>Antagonism</small></td>
-<td class="score smoothness" data-value="56.71445845109956">56.71<span aria-hidden="true" style="--score:56.71%"></span></td></tr><tr data-study="Ianevski et al. (2019)" data-bliss="Within ±10 points" data-paper="">
+<td class="score" data-value="-19.849011088111233">-19.8<small>Antagonism</small></td>
+<td class="score smoothness" data-value="56.71445845109956">56.71<span aria-hidden="true" style="--score:56.71%"></span></td></tr><tr data-study="Wildenhain et al. (2015) · ChemGRID" data-bliss="Growth only" data-paper="">
+<td><a class="" href="wildenhain-chrysanthellin-a-actinomycin-d-drm-0225.html">Chrysanthellin A × Actinomycin D</a></td><td>Wildenhain et al. (2015) · ChemGRID</td><td>S. cerevisiae · pdr · 20 h</td>
+<td data-value="">—</td>
+<td class="score" data-value="">—<small>Growth only</small></td>
+<td class="score smoothness" data-value="89.82579454375363">89.83<span aria-hidden="true" style="--score:89.83%"></span></td></tr><tr data-study="Ianevski et al. (2019)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="ianevski-cisplatin-everolimus-hek293-validation-pairindex-5.html">Cisplatin × Everolimus</a></td><td>Ianevski et al. (2019)</td><td>HEK293</td>
 <td data-value="">—</td>
 <td class="score" data-value="-1.485593130707704">-1.5<small>Within ±10 points</small></td>
@@ -466,11 +478,11 @@
 <td class="score smoothness" data-value="93.84101242182093">93.84<span aria-hidden="true" style="--score:93.84%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="cokol-cisplatin-latrunculin-b-s-cerevisiae-by4741-dataset-cis-lat-txt.html">Cisplatin × Latrunculin B</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
-<td class="score" data-value="0.807158385783263">+0.8<small>Within ±10 points</small></td>
+<td class="score" data-value="0.8071583857832629">+0.8<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="84.06085915525416">84.06<span aria-hidden="true" style="--score:84.06%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="cokol-cisplatin-staurosporine-s-cerevisiae-by4741-dataset-cis-sta-txt.html">Cisplatin × Staurosporine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
-<td class="score" data-value="-7.705489050770869">-7.7<small>Within ±10 points</small></td>
+<td class="score" data-value="-7.70548905077087">-7.7<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="78.52327556150395">78.52<span aria-hidden="true" style="--score:78.52%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="cokol-cisplatin-tacrolimus-s-cerevisiae-by4741-dataset-cis-tac-txt.html">Cisplatin × Tacrolimus</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
@@ -478,11 +490,11 @@
 <td class="score smoothness" data-value="93.41160482930876">93.41<span aria-hidden="true" style="--score:93.41%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Antagonism" data-paper="">
 <td><a class="" href="cokol-cisplatin-terbinafine-s-cerevisiae-by4741-dataset-cis-ter-txt.html">Cisplatin × Terbinafine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
-<td class="score" data-value="-12.648898428703996">-12.6<small>Antagonism</small></td>
+<td class="score" data-value="-12.648898428703994">-12.6<small>Antagonism</small></td>
 <td class="score smoothness" data-value="93.6204165073304">93.62<span aria-hidden="true" style="--score:93.62%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="cokol-clozapine-radicicol-s-cerevisiae-by4741-dataset-clo-rad-txt.html">Clozapine × Radicicol</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
-<td class="score" data-value="5.053118945480753">+5.1<small>Within ±10 points</small></td>
+<td class="score" data-value="5.053118945480752">+5.1<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="98.75486424217037">98.75<span aria-hidden="true" style="--score:98.75%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="cokol-cycloheximide-latrunculin-b-s-cerevisiae-by4741-dataset-cyc-lat-txt.html">Cycloheximide × Latrunculin B</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
@@ -507,7 +519,11 @@
 <td><a class="" href="cokol-cycloheximide-terbinafine-s-cerevisiae-by4741-dataset-cyc-ter-txt.html">Cycloheximide × Terbinafine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
 <td class="score" data-value="-2.348226311123144">-2.3<small>Within ±10 points</small></td>
-<td class="score smoothness" data-value="97.37066875634541">97.37<span aria-hidden="true" style="--score:97.37%"></span></td></tr><tr data-study="Ianevski et al. (2019)" data-bliss="Within ±10 points" data-paper="">
+<td class="score smoothness" data-value="97.37066875634541">97.37<span aria-hidden="true" style="--score:97.37%"></span></td></tr><tr data-study="Wildenhain et al. (2015) · ChemGRID" data-bliss="Growth only" data-paper="">
+<td><a class="" href="wildenhain-dactinomycin-danazol-drm-0117.html">Dactinomycin × Danazol</a></td><td>Wildenhain et al. (2015) · ChemGRID</td><td>S. cerevisiae · pdr · 48 h</td>
+<td data-value="">—</td>
+<td class="score" data-value="">—<small>Growth only</small></td>
+<td class="score smoothness" data-value="89.87146281430479">89.87<span aria-hidden="true" style="--score:89.87%"></span></td></tr><tr data-study="Ianevski et al. (2019)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="ianevski-danusertib-dactolisib-cal148-breast-pairindex-25.html">Danusertib × Dactolisib</a></td><td>Ianevski et al. (2019)</td><td>CAL148</td>
 <td data-value="">—</td>
 <td class="score" data-value="0.8806338895753192">+0.9<small>Within ±10 points</small></td>
@@ -539,7 +555,19 @@
 <td><a class="" href="ianevski-dasatinib-dactolisib-mdamb231-breast-pairindex-152.html">Dasatinib × Dactolisib</a></td><td>Ianevski et al. (2019)</td><td>MDAMB231</td>
 <td data-value="">—</td>
 <td class="score" data-value="0.27707770618403016">+0.3<small>Within ±10 points</small></td>
-<td class="score smoothness" data-value="85.85246114831882">85.85<span aria-hidden="true" style="--score:85.85%"></span></td></tr><tr data-study="Ianevski et al. (2019)" data-bliss="Within ±10 points" data-paper="">
+<td class="score smoothness" data-value="85.85246114831882">85.85<span aria-hidden="true" style="--score:85.85%"></span></td></tr><tr data-study="Wildenhain et al. (2015) · ChemGRID" data-bliss="Growth only" data-paper="">
+<td><a class="" href="wildenhain-dehydroabietamide-actinomycin-d-drm-0250.html">Dehydroabietamide × Actinomycin D</a></td><td>Wildenhain et al. (2015) · ChemGRID</td><td>S. cerevisiae · pdr · 18 h</td>
+<td data-value="">—</td>
+<td class="score" data-value="">—<small>Growth only</small></td>
+<td class="score smoothness" data-value="91.30796790634304">91.31<span aria-hidden="true" style="--score:91.31%"></span></td></tr><tr data-study="Wildenhain et al. (2015) · ChemGRID" data-bliss="Growth only" data-paper="">
+<td><a class="" href="wildenhain-dehydroabietamide-haloperidol-drm-0275.html">Dehydroabietamide × Haloperidol</a></td><td>Wildenhain et al. (2015) · ChemGRID</td><td>S. cerevisiae · pdr · 18 h</td>
+<td data-value="">—</td>
+<td class="score" data-value="">—<small>Growth only</small></td>
+<td class="score smoothness" data-value="87.03393040748959">87.03<span aria-hidden="true" style="--score:87.03%"></span></td></tr><tr data-study="Wildenhain et al. (2015) · ChemGRID" data-bliss="Growth only" data-paper="">
+<td><a class="" href="wildenhain-dehydroabietamide-salinomycin-drm-0264.html">Dehydroabietamide × Salinomycin</a></td><td>Wildenhain et al. (2015) · ChemGRID</td><td>S. cerevisiae · pdr · 18 h</td>
+<td data-value="">—</td>
+<td class="score" data-value="">—<small>Growth only</small></td>
+<td class="score smoothness" data-value="89.44860676633975">89.45<span aria-hidden="true" style="--score:89.45%"></span></td></tr><tr data-study="Ianevski et al. (2019)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="ianevski-dinaciclib-dactolisib-cal148-breast-pairindex-29.html">Dinaciclib × Dactolisib</a></td><td>Ianevski et al. (2019)</td><td>CAL148</td>
 <td data-value="">—</td>
 <td class="score" data-value="-1.8199323944477535">-1.8<small>Within ±10 points</small></td>
@@ -582,7 +610,7 @@
 <td class="score smoothness" data-value="98.31301916082647">98.31<span aria-hidden="true" style="--score:98.31%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Synergy" data-paper="Independent">
 <td><a class="" href="cokol-dyclonine-tacrolimus-s-cerevisiae-by4741-dataset-dyc-tac-txt.html">Dyclonine × Tacrolimus</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Independent">Independent</td>
-<td class="score" data-value="12.87134261909743">+12.9<small>Synergy</small></td>
+<td class="score" data-value="12.871342619097428">+12.9<small>Synergy</small></td>
 <td class="score smoothness" data-value="97.00040951388988">97.00<span aria-hidden="true" style="--score:97.00%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="Synergy">
 <td><a class="" href="cokol-dyclonine-terbinafine-s-cerevisiae-by4741-dataset-dyc-ter-txt.html">Dyclonine × Terbinafine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Synergy">Synergy</td>
@@ -590,8 +618,12 @@
 <td class="score smoothness" data-value="96.29557123744453">96.30<span aria-hidden="true" style="--score:96.30%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="Antagonism">
 <td><a class="" href="cokol-dyclonine-tunicamycin-s-cerevisiae-by4741-dataset-dyc-tun-txt.html">Dyclonine × Tunicamycin</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Antagonism">Antagonism</td>
-<td class="score" data-value="1.2527187946289575">+1.3<small>Within ±10 points</small></td>
-<td class="score smoothness" data-value="85.7883491524278">85.79<span aria-hidden="true" style="--score:85.79%"></span></td></tr><tr data-study="Ianevski et al. (2019)" data-bliss="Within ±10 points" data-paper="">
+<td class="score" data-value="1.2527187946289577">+1.3<small>Within ±10 points</small></td>
+<td class="score smoothness" data-value="85.7883491524278">85.79<span aria-hidden="true" style="--score:85.79%"></span></td></tr><tr data-study="Wildenhain et al. (2015) · ChemGRID" data-bliss="Growth only" data-paper="">
+<td><a class="" href="wildenhain-echinocystic-acid-enoxolone-drm-0052.html">Echinocystic acid × Enoxolone</a></td><td>Wildenhain et al. (2015) · ChemGRID</td><td>S. cerevisiae · pdr · 18 h</td>
+<td data-value="">—</td>
+<td class="score" data-value="">—<small>Growth only</small></td>
+<td class="score smoothness" data-value="83.89762387061509">83.90<span aria-hidden="true" style="--score:83.90%"></span></td></tr><tr data-study="Ianevski et al. (2019)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="ianevski-entinostat-trametinib-bt-549-breast-pairindex-11.html">Entinostat × Trametinib</a></td><td>Ianevski et al. (2019)</td><td>BT-549</td>
 <td data-value="">—</td>
 <td class="score" data-value="-4.297974747081388">-4.3<small>Within ±10 points</small></td>
@@ -718,7 +750,7 @@
 <td class="score smoothness" data-value="95.69511918802752">95.70<span aria-hidden="true" style="--score:95.70%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="Antagonism">
 <td><a class="" href="cokol-fenpropimorph-tunicamycin-s-cerevisiae-by4741-dataset-fen-tun-txt.html">Fenpropimorph × Tunicamycin</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Antagonism">Antagonism</td>
-<td class="score" data-value="-5.219648041806556">-5.2<small>Within ±10 points</small></td>
+<td class="score" data-value="-5.219648041806555">-5.2<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="87.19097518994985">87.19<span aria-hidden="true" style="--score:87.19%"></span></td></tr><tr data-study="Ianevski et al. (2019)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="ianevski-floxuridine-dactolisib-cal148-breast-pairindex-33.html">Floxuridine × Dactolisib</a></td><td>Ianevski et al. (2019)</td><td>CAL148</td>
 <td data-value="">—</td>
@@ -807,7 +839,11 @@
 <td><a class="" href="ianevski-gsk269962-trametinib-mfm-223-breast-pairindex-185.html">GSK269962 × Trametinib</a></td><td>Ianevski et al. (2019)</td><td>MFM-223</td>
 <td data-value="">—</td>
 <td class="score" data-value="-4.437360293810102">-4.4<small>Within ±10 points</small></td>
-<td class="score smoothness" data-value="53.36440499332522">53.36<span aria-hidden="true" style="--score:53.36%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Synergy" data-paper="Synergy">
+<td class="score smoothness" data-value="53.36440499332522">53.36<span aria-hidden="true" style="--score:53.36%"></span></td></tr><tr data-study="Wildenhain et al. (2015) · ChemGRID" data-bliss="Growth only" data-paper="">
+<td><a class="" href="wildenhain-haloperidol-flufenazine-hcl-drm-0290.html">Haloperidol × Flufenazine HCl</a></td><td>Wildenhain et al. (2015) · ChemGRID</td><td>S. cerevisiae · wild type · 40 h</td>
+<td data-value="">—</td>
+<td class="score" data-value="">—<small>Growth only</small></td>
+<td class="score smoothness" data-value="80.40667115290182">80.41<span aria-hidden="true" style="--score:80.41%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Synergy" data-paper="Synergy">
 <td><a class="" href="cokol-haloperidol-latrunculin-b-s-cerevisiae-by4741-dataset-hal-lat-txt.html">Haloperidol × Latrunculin B</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Synergy">Synergy</td>
 <td class="score" data-value="22.46860751031343">+22.5<small>Synergy</small></td>
@@ -818,7 +854,7 @@
 <td class="score smoothness" data-value="96.95074265392283">96.95<span aria-hidden="true" style="--score:96.95%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Synergy" data-paper="Independent">
 <td><a class="" href="cokol-haloperidol-rapamycin-s-cerevisiae-by4741-dataset-hal-rap-txt.html">Haloperidol × Rapamycin</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Independent">Independent</td>
-<td class="score" data-value="21.384498092931704">+21.4<small>Synergy</small></td>
+<td class="score" data-value="21.3844980929317">+21.4<small>Synergy</small></td>
 <td class="score smoothness" data-value="96.1249714920797">96.12<span aria-hidden="true" style="--score:96.12%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Synergy" data-paper="Synergy">
 <td><a class="" href="cokol-haloperidol-staurosporine-s-cerevisiae-by4741-dataset-hal-sta-txt.html">Haloperidol × Staurosporine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Synergy">Synergy</td>
@@ -846,7 +882,7 @@
 <td class="score smoothness" data-value="99.26635709480495">99.27<span aria-hidden="true" style="--score:99.27%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="cokol-hygromycin-radicicol-s-cerevisiae-by4741-dataset-hyg-rad-txt.html">Hygromycin × Radicicol</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
-<td class="score" data-value="-3.500078025756192">-3.5<small>Within ±10 points</small></td>
+<td class="score" data-value="-3.500078025756191">-3.5<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="96.82381121842698">96.82<span aria-hidden="true" style="--score:96.82%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Synergy" data-paper="">
 <td><a class="" href="cokol-hygromycin-rapamycin-s-cerevisiae-by4741-dataset-hyg-rap-txt.html">Hygromycin × Rapamycin</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
@@ -854,7 +890,7 @@
 <td class="score smoothness" data-value="98.52949121085554">98.53<span aria-hidden="true" style="--score:98.53%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="cokol-hygromycin-staurosporine-s-cerevisiae-by4741-dataset-hyg-sta-txt.html">Hygromycin × Staurosporine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
-<td class="score" data-value="8.403248962805058">+8.4<small>Within ±10 points</small></td>
+<td class="score" data-value="8.40324896280506">+8.4<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="98.1887454316101">98.19<span aria-hidden="true" style="--score:98.19%"></span></td></tr><tr data-study="Mathews Griner et al. (2014)" data-bliss="Antagonism" data-paper="">
 <td><a class="" href="mathews-ibrutinib-canertinib-tmd8-block-2.html">Ibrutinib × Canertinib</a></td><td>Mathews Griner et al. (2014)</td><td>TMD8</td>
 <td data-value="">—</td>
@@ -970,7 +1006,7 @@
 <td class="score smoothness" data-value="98.08895690050718">98.09<span aria-hidden="true" style="--score:98.09%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Synergy" data-paper="">
 <td><a class="" href="cokol-latrunculin-b-myriocin-s-cerevisiae-by4741-dataset-lat-myr-txt.html">Latrunculin B × Myriocin</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
-<td class="score" data-value="19.436937009816805">+19.4<small>Synergy</small></td>
+<td class="score" data-value="19.4369370098168">+19.4<small>Synergy</small></td>
 <td class="score smoothness" data-value="97.51643192304486">97.52<span aria-hidden="true" style="--score:97.52%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Synergy" data-paper="Synergy">
 <td><a class="" href="cokol-latrunculin-b-pentamidine-s-cerevisiae-by4741-dataset-lat-pen-txt.html">Latrunculin B × Pentamidine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Synergy">Synergy</td>
@@ -978,7 +1014,7 @@
 <td class="score smoothness" data-value="95.94952976575638">95.95<span aria-hidden="true" style="--score:95.95%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="cokol-latrunculin-b-quinomycin-s-cerevisiae-by4741-dataset-lat-qmy-txt.html">Latrunculin B × Quinomycin</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
-<td class="score" data-value="-0.4450567568975622">-0.4<small>Within ±10 points</small></td>
+<td class="score" data-value="-0.44505675689756213">-0.4<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="80.63240361846819">80.63<span aria-hidden="true" style="--score:80.63%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="cokol-latrunculin-b-radicicol-s-cerevisiae-by4741-dataset-lat-rad-txt.html">Latrunculin B × Radicicol</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
@@ -990,7 +1026,7 @@
 <td class="score smoothness" data-value="99.42292832667096">99.42<span aria-hidden="true" style="--score:99.42%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="Antagonism">
 <td><a class="" href="cokol-latrunculin-b-staurosporine-s-cerevisiae-by4741-dataset-lat-sta-txt.html">Latrunculin B × Staurosporine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Antagonism">Antagonism</td>
-<td class="score" data-value="-0.461622653313354">-0.5<small>Within ±10 points</small></td>
+<td class="score" data-value="-0.4616226533133539">-0.5<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="91.37922716377349">91.38<span aria-hidden="true" style="--score:91.38%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Synergy" data-paper="Synergy">
 <td><a class="" href="cokol-latrunculin-b-tacrolimus-s-cerevisiae-by4741-dataset-lat-tac-txt.html">Latrunculin B × Tacrolimus</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Synergy">Synergy</td>
@@ -998,7 +1034,7 @@
 <td class="score smoothness" data-value="94.68843999381829">94.69<span aria-hidden="true" style="--score:94.69%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Synergy" data-paper="">
 <td><a class="" href="cokol-latrunculin-b-tamoxifen-s-cerevisiae-by4741-dataset-lat-tam-txt.html">Latrunculin B × Tamoxifen</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
-<td class="score" data-value="13.00883739555245">+13.0<small>Synergy</small></td>
+<td class="score" data-value="13.008837395552451">+13.0<small>Synergy</small></td>
 <td class="score smoothness" data-value="97.94240749077355">97.94<span aria-hidden="true" style="--score:97.94%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Synergy" data-paper="Synergy">
 <td><a class="" href="cokol-latrunculin-b-terbinafine-s-cerevisiae-by4741-dataset-lat-ter-txt.html">Latrunculin B × Terbinafine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Synergy">Synergy</td>
@@ -1007,7 +1043,11 @@
 <td><a class="" href="cokol-latrunculin-b-tunicamycin-s-cerevisiae-by4741-dataset-lat-tun-txt.html">Latrunculin B × Tunicamycin</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Independent">Independent</td>
 <td class="score" data-value="5.276612161199417">+5.3<small>Within ±10 points</small></td>
-<td class="score smoothness" data-value="94.44943066889726">94.45<span aria-hidden="true" style="--score:94.45%"></span></td></tr><tr data-study="Ianevski et al. (2019)" data-bliss="Within ±10 points" data-paper="">
+<td class="score smoothness" data-value="94.44943066889726">94.45<span aria-hidden="true" style="--score:94.45%"></span></td></tr><tr data-study="Wildenhain et al. (2015) · ChemGRID" data-bliss="Growth only" data-paper="">
+<td><a class="" href="wildenhain-leoidin-clomipramine-hcl-drm-0027.html">Leoidin × Clomipramine HCl</a></td><td>Wildenhain et al. (2015) · ChemGRID</td><td>S. cerevisiae · pdr · 24 h</td>
+<td data-value="">—</td>
+<td class="score" data-value="">—<small>Growth only</small></td>
+<td class="score smoothness" data-value="81.65533496509835">81.66<span aria-hidden="true" style="--score:81.66%"></span></td></tr><tr data-study="Ianevski et al. (2019)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="ianevski-linsitinib-trametinib-cal148-breast-pairindex-51.html">Linsitinib × Trametinib</a></td><td>Ianevski et al. (2019)</td><td>CAL148</td>
 <td data-value="">—</td>
 <td class="score" data-value="6.434449844867027">+6.4<small>Within ±10 points</small></td>
@@ -1039,7 +1079,11 @@
 <td><a class="" href="cokol-lithium-tacrolimus-s-cerevisiae-by4741-dataset-lit-tac-txt.html">Lithium × Tacrolimus</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
 <td class="score" data-value="6.845448260149301">+6.8<small>Within ±10 points</small></td>
-<td class="score smoothness" data-value="90.45656636560598">90.46<span aria-hidden="true" style="--score:90.46%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Antagonism" data-paper="">
+<td class="score smoothness" data-value="90.45656636560598">90.46<span aria-hidden="true" style="--score:90.46%"></span></td></tr><tr data-study="Wildenhain et al. (2015) · ChemGRID" data-bliss="Growth only" data-paper="">
+<td><a class="" href="wildenhain-methiothepin-maleate-parthenolide-drm-0045.html">Methiothepin maleate × Parthenolide</a></td><td>Wildenhain et al. (2015) · ChemGRID</td><td>S. cerevisiae · wild type · 24 h</td>
+<td data-value="">—</td>
+<td class="score" data-value="">—<small>Growth only</small></td>
+<td class="score smoothness" data-value="88.44326969629562">88.44<span aria-hidden="true" style="--score:88.44%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Antagonism" data-paper="">
 <td><a class="" href="cokol-methotrexate-pentamidine-s-cerevisiae-by4741-dataset-met-pen-txt.html">Methotrexate × Pentamidine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
 <td class="score" data-value="-14.427869705667328">-14.4<small>Antagonism</small></td>
@@ -1054,7 +1098,7 @@
 <td class="score smoothness" data-value="61.50620291668034">61.51<span aria-hidden="true" style="--score:61.51%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="cokol-methotrexate-terbinafine-s-cerevisiae-by4741-dataset-met-ter-txt.html">Methotrexate × Terbinafine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
-<td class="score" data-value="-9.152683634695316">-9.2<small>Within ±10 points</small></td>
+<td class="score" data-value="-9.152683634695315">-9.2<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="99.37039982971667">99.37<span aria-hidden="true" style="--score:99.37%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="cokol-methyl-methanesulfonate-pentamidine-s-cerevisiae-by4741-dataset-mms-pen-txt.html">Methyl methanesulfonate × Pentamidine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
@@ -1070,7 +1114,7 @@
 <td class="score smoothness" data-value="94.32289122236921">94.32<span aria-hidden="true" style="--score:94.32%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="cokol-methyl-methanesulfonate-terbinafine-s-cerevisiae-by4741-dataset-mms-ter-txt.html">Methyl methanesulfonate × Terbinafine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
-<td class="score" data-value="-5.402131138879115">-5.4<small>Within ±10 points</small></td>
+<td class="score" data-value="-5.402131138879114">-5.4<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="98.08223515582287">98.08<span aria-hidden="true" style="--score:98.08%"></span></td></tr><tr data-study="O’Neil et al. (2016)" data-bliss="Synergy" data-paper="">
 <td><a class="" href="oneil-mk-1775-niraparib-ocubm-block-1.html">MK-1775 × Niraparib</a></td><td>O’Neil et al. (2016)</td><td>OCUBM</td>
 <td data-value="">—</td>
@@ -1082,11 +1126,11 @@
 <td class="score smoothness" data-value="99.40979447028843">99.41<span aria-hidden="true" style="--score:99.41%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Antagonism" data-paper="">
 <td><a class="" href="cokol-myriocin-quinine-s-cerevisiae-by4741-dataset-myr-qnn-txt.html">Myriocin × Quinine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
-<td class="score" data-value="-11.002946842864688">-11.0<small>Antagonism</small></td>
+<td class="score" data-value="-11.002946842864686">-11.0<small>Antagonism</small></td>
 <td class="score smoothness" data-value="64.53130203130202">64.53<span aria-hidden="true" style="--score:64.53%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Synergy" data-paper="">
 <td><a class="" href="cokol-myriocin-radicicol-s-cerevisiae-by4741-dataset-myr-rad-txt.html">Myriocin × Radicicol</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
-<td class="score" data-value="13.144163203627704">+13.1<small>Synergy</small></td>
+<td class="score" data-value="13.144163203627702">+13.1<small>Synergy</small></td>
 <td class="score smoothness" data-value="99.05574541742487">99.06<span aria-hidden="true" style="--score:99.06%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Antagonism" data-paper="">
 <td><a class="" href="cokol-myriocin-staurosporine-s-cerevisiae-by4741-dataset-myr-sta-txt.html">Myriocin × Staurosporine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
@@ -1098,7 +1142,7 @@
 <td class="score smoothness" data-value="91.96104419756541">91.96<span aria-hidden="true" style="--score:91.96%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Antagonism" data-paper="">
 <td><a class="" href="cokol-myriocin-terbinafine-s-cerevisiae-by4741-dataset-myr-ter-txt.html">Myriocin × Terbinafine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
-<td class="score" data-value="-11.917001101688461">-11.9<small>Antagonism</small></td>
+<td class="score" data-value="-11.917001101688463">-11.9<small>Antagonism</small></td>
 <td class="score smoothness" data-value="65.86288797120218">65.86<span aria-hidden="true" style="--score:65.86%"></span></td></tr><tr data-study="Ianevski et al. (2019)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="ianevski-navitoclax-dactolisib-cal148-breast-pairindex-35.html">Navitoclax × Dactolisib</a></td><td>Ianevski et al. (2019)</td><td>CAL148</td>
 <td data-value="">—</td>
@@ -1235,7 +1279,15 @@
 <td><a class="" href="oneil-paclitaxel-l-778123-free-base-ncih2122-block-2.html">Paclitaxel × L-778123 free base</a></td><td>O’Neil et al. (2016)</td><td>NCIH2122</td>
 <td data-value="">—</td>
 <td class="score" data-value="-77.67912452770753">-77.7<small>Antagonism</small></td>
-<td class="score smoothness" data-value="90.81732328836365">90.82<span aria-hidden="true" style="--score:90.82%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Synergy" data-paper="">
+<td class="score smoothness" data-value="90.81732328836365">90.82<span aria-hidden="true" style="--score:90.82%"></span></td></tr><tr data-study="Wildenhain et al. (2015) · ChemGRID" data-bliss="Growth only" data-paper="">
+<td><a class="" href="wildenhain-parthenolide-actinomycin-d-drm-0328.html">Parthenolide × Actinomycin D</a></td><td>Wildenhain et al. (2015) · ChemGRID</td><td>S. cerevisiae · pdr · 20 h</td>
+<td data-value="">—</td>
+<td class="score" data-value="">—<small>Growth only</small></td>
+<td class="score smoothness" data-value="91.57157912541146">91.57<span aria-hidden="true" style="--score:91.57%"></span></td></tr><tr data-study="Wildenhain et al. (2015) · ChemGRID" data-bliss="Growth only" data-paper="">
+<td><a class="" href="wildenhain-parthenolide-salinomycin-drm-0333.html">Parthenolide × Salinomycin</a></td><td>Wildenhain et al. (2015) · ChemGRID</td><td>S. cerevisiae · pdr · 22 h</td>
+<td data-value="">—</td>
+<td class="score" data-value="">—<small>Growth only</small></td>
+<td class="score smoothness" data-value="85.32633255148372">85.33<span aria-hidden="true" style="--score:85.33%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Synergy" data-paper="">
 <td><a class="" href="cokol-pentamidine-quinomycin-s-cerevisiae-by4741-dataset-pen-qmy-txt.html">Pentamidine × Quinomycin</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
 <td class="score" data-value="11.506667224108416">+11.5<small>Synergy</small></td>
@@ -1246,7 +1298,7 @@
 <td class="score smoothness" data-value="99.95883426495021">99.96<span aria-hidden="true" style="--score:99.96%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="Independent">
 <td><a class="" href="cokol-pentamidine-rapamycin-s-cerevisiae-by4741-dataset-pen-rap-txt.html">Pentamidine × Rapamycin</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Independent">Independent</td>
-<td class="score" data-value="-2.3248488696930014">-2.3<small>Within ±10 points</small></td>
+<td class="score" data-value="-2.324848869693001">-2.3<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="97.44441807900516">97.44<span aria-hidden="true" style="--score:97.44%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="Synergy">
 <td><a class="" href="cokol-pentamidine-staurosporine-s-cerevisiae-by4741-dataset-pen-sta-txt.html">Pentamidine × Staurosporine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Synergy">Synergy</td>
@@ -1330,7 +1382,7 @@
 <td class="score smoothness" data-value="92.4991203438593">92.50<span aria-hidden="true" style="--score:92.50%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="cokol-quinomycin-tacrolimus-s-cerevisiae-by4741-dataset-qmy-tac-txt.html">Quinomycin × Tacrolimus</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
-<td class="score" data-value="8.958938860753525">+9.0<small>Within ±10 points</small></td>
+<td class="score" data-value="8.958938860753523">+9.0<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="69.07035999158829">69.07<span aria-hidden="true" style="--score:69.07%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="cokol-quinomycin-terbinafine-s-cerevisiae-by4741-dataset-qmy-ter-txt.html">Quinomycin × Terbinafine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
@@ -1346,7 +1398,7 @@
 <td class="score smoothness" data-value="92.51790695087604">92.52<span aria-hidden="true" style="--score:92.52%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Synergy" data-paper="">
 <td><a class="" href="cokol-radicicol-tacrolimus-s-cerevisiae-by4741-dataset-rad-tac-txt.html">Radicicol × Tacrolimus</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
-<td class="score" data-value="17.163519657950193">+17.2<small>Synergy</small></td>
+<td class="score" data-value="17.16351965795019">+17.2<small>Synergy</small></td>
 <td class="score smoothness" data-value="86.04501580337853">86.05<span aria-hidden="true" style="--score:86.05%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="cokol-radicicol-terbinafine-s-cerevisiae-by4741-dataset-rad-ter-txt.html">Radicicol × Terbinafine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
@@ -1366,7 +1418,7 @@
 <td class="score smoothness" data-value="96.14298685029786">96.14<span aria-hidden="true" style="--score:96.14%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="Antagonism">
 <td><a class="" href="cokol-rapamycin-tunicamycin-s-cerevisiae-by4741-dataset-rap-tun-txt.html">Rapamycin × Tunicamycin</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Antagonism">Antagonism</td>
-<td class="score" data-value="-0.05583526618045053">-0.1<small>Within ±10 points</small></td>
+<td class="score" data-value="-0.05583526618045064">-0.1<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="94.9519547353224">94.95<span aria-hidden="true" style="--score:94.95%"></span></td></tr><tr data-study="Ianevski et al. (2019)" data-bliss="Synergy" data-paper="">
 <td><a class="" href="ianevski-refametinib-dactolisib-bt-549-breast-pairindex-3.html">Refametinib × Dactolisib</a></td><td>Ianevski et al. (2019)</td><td>BT-549</td>
 <td data-value="">—</td>
@@ -1407,7 +1459,23 @@
 <td><a class="" href="ianevski-refametinib-dactolisib-mfm-223-breast-pairindex-183.html">Refametinib × Dactolisib</a></td><td>Ianevski et al. (2019)</td><td>MFM-223</td>
 <td data-value="">—</td>
 <td class="score" data-value="-2.8388620716914694">-2.8<small>Within ±10 points</small></td>
-<td class="score smoothness" data-value="61.21622642167101">61.22<span aria-hidden="true" style="--score:61.22%"></span></td></tr><tr data-study="Ianevski et al. (2019)" data-bliss="Within ±10 points" data-paper="">
+<td class="score smoothness" data-value="61.21622642167101">61.22<span aria-hidden="true" style="--score:61.22%"></span></td></tr><tr data-study="Wildenhain et al. (2015) · ChemGRID" data-bliss="Growth only" data-paper="">
+<td><a class="" href="wildenhain-s10455-butamben-drm-0355.html">S10455 × Butamben</a></td><td>Wildenhain et al. (2015) · ChemGRID</td><td>S. cerevisiae · pdr · 24 h</td>
+<td data-value="">—</td>
+<td class="score" data-value="">—<small>Growth only</small></td>
+<td class="score smoothness" data-value="82.5813618208031">82.58<span aria-hidden="true" style="--score:82.58%"></span></td></tr><tr data-study="Wildenhain et al. (2015) · ChemGRID" data-bliss="Growth only" data-paper="">
+<td><a class="" href="wildenhain-salinomycin-4-4-dimethoxydalbergione-drm-0384.html">Salinomycin × 4,4′-Dimethoxydalbergione</a></td><td>Wildenhain et al. (2015) · ChemGRID</td><td>S. cerevisiae · pdr · 20 h</td>
+<td data-value="">—</td>
+<td class="score" data-value="">—<small>Growth only</small></td>
+<td class="score smoothness" data-value="88.90666840833387">88.91<span aria-hidden="true" style="--score:88.91%"></span></td></tr><tr data-study="Wildenhain et al. (2015) · ChemGRID" data-bliss="Growth only" data-paper="">
+<td><a class="" href="wildenhain-salinomycin-dihydromunduletone-drm-0386.html">Salinomycin × Dihydromunduletone</a></td><td>Wildenhain et al. (2015) · ChemGRID</td><td>S. cerevisiae · pdr · 20 h</td>
+<td data-value="">—</td>
+<td class="score" data-value="">—<small>Growth only</small></td>
+<td class="score smoothness" data-value="87.7726808806541">87.77<span aria-hidden="true" style="--score:87.77%"></span></td></tr><tr data-study="Wildenhain et al. (2015) · ChemGRID" data-bliss="Growth only" data-paper="">
+<td><a class="" href="wildenhain-salinomycin-testosterone-propionate-drm-0391.html">Salinomycin × Testosterone propionate</a></td><td>Wildenhain et al. (2015) · ChemGRID</td><td>S. cerevisiae · pdr · 20 h</td>
+<td data-value="">—</td>
+<td class="score" data-value="">—<small>Growth only</small></td>
+<td class="score smoothness" data-value="87.66012358760767">87.66<span aria-hidden="true" style="--score:87.66%"></span></td></tr><tr data-study="Ianevski et al. (2019)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="ianevski-sch772984-trametinib-bt-549-breast-pairindex-10.html">SCH772984 × Trametinib</a></td><td>Ianevski et al. (2019)</td><td>BT-549</td>
 <td data-value="">—</td>
 <td class="score" data-value="-1.1709791203607702">-1.2<small>Within ±10 points</small></td>
@@ -1447,7 +1515,19 @@
 <td><a class="" href="ianevski-sch772984-trametinib-mfm-223-breast-pairindex-190.html">SCH772984 × Trametinib</a></td><td>Ianevski et al. (2019)</td><td>MFM-223</td>
 <td data-value="">—</td>
 <td class="score" data-value="12.913098846020896">+12.9<small>Synergy</small></td>
-<td class="score smoothness" data-value="60.23341227187015">60.23<span aria-hidden="true" style="--score:60.23%"></span></td></tr><tr data-study="Ianevski et al. (2019)" data-bliss="Within ±10 points" data-paper="">
+<td class="score smoothness" data-value="60.23341227187015">60.23<span aria-hidden="true" style="--score:60.23%"></span></td></tr><tr data-study="Wildenhain et al. (2015) · ChemGRID" data-bliss="Growth only" data-paper="">
+<td><a class="" href="wildenhain-semustine-berberine-chloride-drm-0062.html">Semustine × Berberine chloride</a></td><td>Wildenhain et al. (2015) · ChemGRID</td><td>S. cerevisiae · wild type · 18 h</td>
+<td data-value="">—</td>
+<td class="score" data-value="">—<small>Growth only</small></td>
+<td class="score smoothness" data-value="81.51004996947002">81.51<span aria-hidden="true" style="--score:81.51%"></span></td></tr><tr data-study="Wildenhain et al. (2015) · ChemGRID" data-bliss="Growth only" data-paper="">
+<td><a class="" href="wildenhain-sew02826-butamben-drm-0401.html">SEW02826 × Butamben</a></td><td>Wildenhain et al. (2015) · ChemGRID</td><td>S. cerevisiae · pdr · 24 h</td>
+<td data-value="">—</td>
+<td class="score" data-value="">—<small>Growth only</small></td>
+<td class="score smoothness" data-value="93.2907591714804">93.29<span aria-hidden="true" style="--score:93.29%"></span></td></tr><tr data-study="Wildenhain et al. (2015) · ChemGRID" data-bliss="Growth only" data-paper="">
+<td><a class="" href="wildenhain-sew02826-peucenin-drm-0407.html">SEW02826 × Peucenin</a></td><td>Wildenhain et al. (2015) · ChemGRID</td><td>S. cerevisiae · pdr · 24 h</td>
+<td data-value="">—</td>
+<td class="score" data-value="">—<small>Growth only</small></td>
+<td class="score smoothness" data-value="84.56729187232642">84.57<span aria-hidden="true" style="--score:84.57%"></span></td></tr><tr data-study="Ianevski et al. (2019)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="ianevski-sns-032-dactolisib-cal148-breast-pairindex-27.html">SNS-032 × Dactolisib</a></td><td>Ianevski et al. (2019)</td><td>CAL148</td>
 <td data-value="">—</td>
 <td class="score" data-value="-0.7651794660150438">-0.8<small>Within ±10 points</small></td>
@@ -1478,11 +1558,11 @@
 <td class="score smoothness" data-value="98.47409072657581">98.47<span aria-hidden="true" style="--score:98.47%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="Independent">
 <td><a class="" href="cokol-staurosporine-tunicamycin-s-cerevisiae-by4741-dataset-sta-tun-txt.html">Staurosporine × Tunicamycin</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Independent">Independent</td>
-<td class="score" data-value="5.657781343834893">+5.7<small>Within ±10 points</small></td>
+<td class="score" data-value="5.657781343834894">+5.7<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="94.14075276961657">94.14<span aria-hidden="true" style="--score:94.14%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="cokol-staurosporine-wortmannin-s-cerevisiae-by4741-dataset-sta-wor-txt.html">Staurosporine × Wortmannin</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
-<td class="score" data-value="-3.5746297233839277">-3.6<small>Within ±10 points</small></td>
+<td class="score" data-value="-3.574629723383928">-3.6<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="88.34714528794501">88.35<span aria-hidden="true" style="--score:88.35%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Synergy" data-paper="">
 <td><a class="" href="cokol-tacrolimus-tamoxifen-s-cerevisiae-by4741-dataset-tac-tam-txt.html">Tacrolimus × Tamoxifen</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="">—</td>
@@ -1490,11 +1570,11 @@
 <td class="score smoothness" data-value="94.32704437350253">94.33<span aria-hidden="true" style="--score:94.33%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="Synergy">
 <td><a class="" href="cokol-tacrolimus-terbinafine-s-cerevisiae-by4741-dataset-tac-ter-txt.html">Tacrolimus × Terbinafine</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Synergy">Synergy</td>
-<td class="score" data-value="7.959112081013916">+8.0<small>Within ±10 points</small></td>
+<td class="score" data-value="7.959112081013915">+8.0<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="94.23245405702102">94.23<span aria-hidden="true" style="--score:94.23%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Synergy" data-paper="Independent">
 <td><a class="" href="cokol-tacrolimus-tunicamycin-s-cerevisiae-by4741-dataset-tac-tun-txt.html">Tacrolimus × Tunicamycin</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Independent">Independent</td>
-<td class="score" data-value="12.928044724697497">+12.9<small>Synergy</small></td>
+<td class="score" data-value="12.928044724697495">+12.9<small>Synergy</small></td>
 <td class="score smoothness" data-value="87.57713592162072">87.58<span aria-hidden="true" style="--score:87.58%"></span></td></tr><tr data-study="Ianevski et al. (2019)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="ianevski-tak-901-dactolisib-cal148-breast-pairindex-30.html">TAK-901 × Dactolisib</a></td><td>Ianevski et al. (2019)</td><td>CAL148</td>
 <td data-value="">—</td>
@@ -1538,7 +1618,7 @@
 <td class="score smoothness" data-value="71.88858720083462">71.89<span aria-hidden="true" style="--score:71.89%"></span></td></tr><tr data-study="Cokol et al. (2011)" data-bliss="Within ±10 points" data-paper="Independent">
 <td><a class="" href="cokol-terbinafine-tunicamycin-s-cerevisiae-by4741-dataset-ter-tun-txt.html">Terbinafine × Tunicamycin</a></td><td>Cokol et al. (2011)</td><td>S. cerevisiae BY4741</td>
 <td data-value="Independent">Independent</td>
-<td class="score" data-value="-3.4808802435893913">-3.5<small>Within ±10 points</small></td>
+<td class="score" data-value="-3.4808802435893904">-3.5<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="95.72449916537659">95.72<span aria-hidden="true" style="--score:95.72%"></span></td></tr><tr data-study="Ianevski et al. (2019)" data-bliss="Within ±10 points" data-paper="">
 <td><a class="" href="ianevski-tosedostat-trametinib-cal148-breast-pairindex-44.html">Tosedostat × Trametinib</a></td><td>Ianevski et al. (2019)</td><td>CAL148</td>
 <td data-value="">—</td>
@@ -1604,6 +1684,6 @@
 <td data-value="">—</td>
 <td class="score" data-value="-4.488818281379915">-4.5<small>Within ±10 points</small></td>
 <td class="score smoothness" data-value="31.20667732565258">31.21<span aria-hidden="true" style="--score:31.21%"></span></td></tr></tbody></table></div>
-<details><summary>Coverage and interpretation</summary><p>Coverage includes all 175 distinct-drug yeast experiments from Cokol’s supplement, the 210 DECREASE matrices, seven ES1 grids from the BRAID release, and two examples each from the Mathews Griner and O’Neil screens supplied by SynergyFinder. Each row represents one drug pair in one model system.</p>
+<details><summary>Coverage and interpretation</summary><p>The 20 ChemGRID pairs are selected by smoothness, one time point per pair. They retain the original well order. The other 396 grids include all 175 distinct-drug yeast experiments from Cokol’s supplement, the 210 DECREASE matrices, seven ES1 grids from the BRAID release, and two examples each from the Mathews Griner and O’Neil screens supplied by SynergyFinder. Each row represents one drug pair in one model system.</p>
 <p>Published calls were transcribed for the unambiguous pairs in Cokol Figure 3A. A dash means a paper-level call has not been assigned here. Numerical Bliss scores are catalogue reanalyses. Catalogue Bliss is observed inhibition minus the independent expectation A + B − A×B, averaged over wells with both drugs present, in percentage points. A and B are the measured single-agent inhibition fractions. CheckerBoardR limits inhibition to −20% through 100% for scoring. Means ≥ +10 and ≤ −10 flag synergy and antagonism for browsing. These descriptive cutoffs do not test statistical significance. A mean near zero can hide effects at individual doses. The app also reports a whole-grid mean including the single-agent axes.</p></details>
 <script src="search.js?v=2" defer></script></main><footer><a class="" href="index.html">Catalogue</a> · <a class="" href="../">CheckerBoardR analysis</a> · <a class="" href="../fici-calculator.html">Instant FICI calculator</a> · <a class="" href="../checkerboard-synergy-guide.html">Synergy guide</a></footer></body></html>

@@ -7,7 +7,7 @@ const base = process.env.CHECKERBOARDR_URL || "http://127.0.0.1:3867/";
     const page = await browser.newPage();
     page.setDefaultTimeout(75000);
     await page.goto(new URL("catalogue/index.html",base).href);
-    assert.equal(await page.locator(".results tbody tr").count(),396);
+    assert.equal(await page.locator(".results tbody tr").count(),416);
     const headers = page.locator(".results thead button");
     assert.equal(await headers.count(),6);
     const checkOrder = async (column, dir) => {
@@ -84,6 +84,32 @@ const base = process.env.CHECKERBOARDR_URL || "http://127.0.0.1:3867/";
     await page.locator("#ggplotPlot img").waitFor();
     await page.locator("#checkerboardStatsTable table").waitFor();
     assert.equal(await page.locator(".shiny-output-error:visible").count(),0);
-    console.log("PASS: 396 entries, search and published-call filter, source CSV, viability and inhibition launches, changed heatmap, session CSV and restore");
+    await page.goto(new URL("catalogue/index.html?search=chemgrid&sort=surface&dir=desc",base).href);
+    const archive = page.locator(".results tbody tr:visible");
+    assert.equal(await archive.count(),20);
+    assert.match(await archive.first().innerText(),/SEW02826 × Butamben/);
+    assert.equal(await archive.locator("td:nth-child(5)[data-value='']").count(),20);
+    await archive.first().locator("a").click();
+    assert.equal(await page.locator(".plate td").count(),64);
+    await page.getByRole("link",{name:"Open in CheckerBoardR"}).click();
+    const valueAt = (type, z) => page.waitForFunction(([type,z])=>{
+      const trace=document.querySelector("#growthPlot")?.data?.[0];
+      return trace?.type === type && trace.z[0][0] === z && trace.z[0][1] === 0.6402 &&
+        trace.z[1][0] === 0.6316 && trace.z[7][7] === 0.0402;
+    },[type,z]);
+    await valueAt("heatmap",0.6244);
+    assert.equal(await page.locator("#downloadMatrixCSV:visible, #checkerboardStatsTable:visible, #synergyModel:visible").count(),0);
+    await page.locator("#publishedEditor summary").click();
+    await page.locator("#published-editor input").first().fill("0.8123");
+    await page.locator("#apply-published").click();
+    await valueAt("heatmap",0.8123);
+    await page.locator("#growthView input[value=surface]").check();
+    await valueAt("surface",0.8123);
+    await page.locator("#publishedEditor summary").click();
+    await page.locator("#resetPublished").click();
+    await valueAt("surface",0.6244);
+    assert.equal(await page.locator(".shiny-output-error:visible").count(),0);
+    console.log("PASS: 20 growth-only pairs, original row/column order, edits, surface, reset and model isolation");
+    console.log("PASS: 416 entries, search and published-call filter, source CSV, viability and inhibition launches, changed heatmap, session CSV and restore");
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exit(1);});

@@ -480,15 +480,15 @@ shinyUI(fluidPage(
         condition = "input.tabs1 != 'Data upload' && input.tabs1 != 'Data visualization'",
         h4("Quick Start"),
         p(style = "font-size:13.5px; color:#475569; margin-bottom:14px;",
-          "Jump straight into a preloaded synergy matrix, run a fast FICI check, or browse 396 published datasets."),
+          "Jump straight into a preloaded synergy matrix, run a fast FICI check, or browse 416 catalogue datasets."),
         actionButton("launchVisualization", "Open Live Synergy Plot →",
                      class = "btn btn-primary",
                      style = "width:100%; font-weight:600; padding:10px 14px; border-radius:10px; background:linear-gradient(135deg,#0ea5e9,#0284c7); border:none;"),
         tags$ul(
           class = "quickstart-links",
           tags$li(tags$a(href = "catalogue/index.html",
-                         "Published Checkerboards (396)",
-                         tags$small("Search yeast & cancer drug pairs from 5 studies"))),
+                         "Published Checkerboards (416)",
+                         tags$small("Search yeast & cancer drug pairs from 6 studies and archives"))),
           tags$li(tags$a(href = "fici-calculator.html",
                          "Instant FICI Quick Calculator",
                          tags$small("Zero-wait ΣFIC calculation for MIC pairs"))),
@@ -546,6 +546,7 @@ shinyUI(fluidPage(
         ),
         
         hr(),
+        conditionalPanel(condition = "!output.growthOnly",
         h4("Data Preprocessing"),
         conditionalPanel(condition = "input.dataInput != 4", radioButtons("dataType", "Input Data Representation:",
                      list("Cell Viability / OD (requires control normalization)" = "viability",
@@ -565,12 +566,19 @@ shinyUI(fluidPage(
           h5("Control Well Coordinates:"),
           numericInput("ctrlRow", "Control Row (1-indexed):", value = 1, min = 1),
           numericInput("ctrlCol", "Control Column (1-indexed):", value = 1, min = 1)
-        )
+        ))
       ),
       
       # Controls for Data Visualization Tab
       conditionalPanel(
-        condition = "input.tabs1 == 'Data visualization'",
+        condition = "input.tabs1 == 'Data visualization' && output.growthOnly",
+        h4("ChemGRID archive"),
+        radioButtons("growthView", "Measured growth", c("Heatmap" = "heatmap", "3D surface" = "surface")),
+        helpText("The plate is shown in original well order. Interaction models require a confirmed dose map."),
+        tags$a(href = "catalogue/index.html?search=chemgrid&sort=surface&dir=desc", "Browse all 20 ChemGRID pairs")
+      ),
+      conditionalPanel(
+        condition = "input.tabs1 == 'Data visualization' && !output.growthOnly",
         h4("Model & Algorithmic Choices"),
         selectInput("synergyModel", "Synergy Model Choice:",
                     choices = list("Bliss Independence" = "Bliss",
@@ -647,7 +655,7 @@ shinyUI(fluidPage(
         tabPanel("About",
                  h3("Welcome to CheckerboardR Synergy Calculator"),
                  p("Analyze drug combinations and perform checkerboard synergy calculations. CheckerboardR accepts cell viability or optical density (OD) matrices and evaluates synergistic, indifferent, or antagonistic interactions for antibiotic, antifungal, and anticancer studies."),
-                 p(tags$a(href = "catalogue/index.html", "Explore the 396-matrix published drug combination catalogue"),
+                 p(tags$a(href = "catalogue/index.html", "Explore the 416-matrix published drug combination catalogue"),
                    " · ",
                    tags$a(href = "fici-calculator.html", "Instant FICI quick calculator"),
                    " · ",
@@ -686,6 +694,8 @@ shinyUI(fluidPage(
         
         tabPanel("Data visualization",
                  conditionalPanel(condition = "input.dataInput == 4", uiOutput("publishedEditor")),
+                 conditionalPanel(condition = "output.growthOnly", plotlyOutput("growthPlot", height = "540px")),
+                 conditionalPanel(condition = "!output.growthOnly",
                  div(style = "margin-bottom: 20px;",
                      downloadButton("downloadPlotPDF", "Download PDF Vector"),
                      downloadButton("downloadPlotSVG", "Download SVG Vector"),
@@ -742,13 +752,16 @@ shinyUI(fluidPage(
                      )
                    ),
                    textOutput("methodsSnippet", container = tags$pre)
-                 ),
+                 )),
                  chemgrid_citation("resultsCitation")
         ),
         
         tabPanel("News",
                  h4("News & Release Notes"),
                  h5("December 25, 2026"),
+                 h4("ChemGRID growth grids and corrected Cokol axes"),
+                 p("Added ", tags$a(href="catalogue/index.html?search=chemgrid&sort=surface&dir=desc", "20 ChemGRID pairs"),
+                   " with editable growth heatmaps and surfaces. Corrected the row and column assignments for 175 Cokol matrices using Supplementary Figure 1. Download fresh copies for dose-specific comparisons."),
                  h4("Corrected Loewe scores and dose labels"),
                  p(strong("Recalculate earlier Loewe and Consensus results before reporting them. "),
                    "The old solver could report synergy for an additive combination. The corrected solver uses the dose fractions of both agents. ",
@@ -762,8 +775,8 @@ shinyUI(fluidPage(
                  p(tags$a(href = "https://github.com/jwildenhain/CheckerBoardR.shiny/wiki/News-and-FAQ",
                           "See the worked example and guidance for earlier reports")),
                  h5("December 1, 2026"),
-                 p("Explore ", tags$a(href = "catalogue/index.html", "396 published checkerboards"),
-                   " from five studies. Search by drug or study, open a matrix, and edit a session copy. Restore published values at any time."),
+                 p("Explore ", tags$a(href = "catalogue/index.html", "416 published checkerboards"),
+                   " including 20 ChemGRID archive grids. Search by drug or study, open a matrix, and edit a session copy. Restore published values at any time."),
                  br(),
                  h5("November 2, 2026"),
                  p(HTML("<b>v2.1.5 FICI & Scientific References Release:</b><br>",
@@ -822,6 +835,8 @@ shinyUI(fluidPage(
                  h5("Why does the copied methods paragraph change?"),
                  p("The paragraph summarizes your selection under Matrix to visualize. Select Synergy score before copying if you want to report interaction scores. ",
                    "The app averages the whole grid in fractional units. The catalogue reports Bliss in percentage points over wells containing both drugs."),
+                 h5("Why do some ChemGRID records show growth only?"),
+                 p("The archive preserves the wells, but some dose labels or compound assignments are unresolved. Each record describes the evidence. You can edit growth, change views and download the grid. Interaction scores are withheld until the dose map is confirmed."),
                  h5("How do I load and edit a published matrix?"),
                  p("Choose a pair in the ", tags$a(href = "catalogue/index.html", "published catalogue"),
                    ", then select Open in CheckerBoardR. Expand Edit measurements and select Apply changes to recalculate. ",
