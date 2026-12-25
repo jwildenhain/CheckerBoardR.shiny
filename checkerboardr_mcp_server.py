@@ -5,6 +5,7 @@ import json
 import math
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
@@ -128,9 +129,65 @@ def parse_delimited_file(input_path, drug_a=None, drug_b=None, data_type="viabil
         "settings": settings or {}
     }
 
-def execute_synergy_R(params, output_path):
-    drug_a = str(params.get("drug_a", "Drug A")).replace("\r", " ").replace("\n", " ").strip()[:120] or "Drug A"
-    drug_b = str(params.get("drug_b", "Drug B")).replace("\r", " ").replace("\n", " ").strip()[:120] or "Drug B"
+FIGURE_DEFAULTS = {
+    "models": ["Bliss", "Loewe", "HSA"], "columns": 3, "panel_size": 3.5,
+    "title": "", "palette": "blue-red", "numbers": False, "highlight": True, "tolerance_pp": 0,
+}
+FIGURE_SCHEMA = {
+    "type": "object", "additionalProperties": False,
+    "description": "Build a shared-scale figure. Opposite signs always compare Bliss, Loewe and HSA in percentage points.",
+    "properties": {
+        "models": {"type": "array", "uniqueItems": True, "minItems": 2, "maxItems": 5,
+                   "items": {"type": "string", "enum": ["Bliss", "Loewe", "HSA", "ZIP", "Consensus"]}},
+        "title": {"type": "string", "maxLength": 120},
+        "palette": {"type": "string", "enum": ["blue-red", "purple-green"]},
+        "numbers": {"type": "boolean"}, "highlight": {"type": "boolean"},
+        "columns": {"type": "integer", "minimum": 1, "maximum": 3},
+        "panel_size": {"type": "number", "minimum": 3, "maximum": 6, "description": "Inches per panel"},
+        "tolerance_pp": {"type": "number", "minimum": 0, "maximum": 100}
+    }
+}
+OUTPUT_SCHEMA = {"type": "string", "description": (
+    "Absolute output path. Use .svg or .pdf for editable multi-panel figures, .html for a "
+    "self-contained replayable report with 3D surfaces and single-agent curves or .png for a plot. Supplying figure enables comparison PNGs.")}
+
+
+def validated_figure(options):
+    if not isinstance(options, dict) or options.keys() - FIGURE_DEFAULTS.keys():
+        raise ValueError("Unknown figure options")
+    figure = {**FIGURE_DEFAULTS, **options}
+    models = figure["models"]
+    allowed = FIGURE_SCHEMA["properties"]["models"]["items"]["enum"]
+    if (not isinstance(models, list) or not 2 <= len(models) <= 5 or
+            any(m not in allowed for m in models) or len(set(models)) != len(models)):
+        raise ValueError("Choose two to five distinct score models")
+    if (not isinstance(figure["title"], str) or len(figure["title"]) > 120
+            or any(ord(c) < 32 for c in figure["title"])):
+        raise ValueError("Figure title must be at most 120 characters")
+    if figure["palette"] not in FIGURE_SCHEMA["properties"]["palette"]["enum"]:
+        raise ValueError("Unsupported figure palette")
+    if not all(isinstance(figure[k], bool) for k in ("numbers", "highlight")):
+        raise ValueError("Figure flags must be booleans")
+    for k in ("columns", "panel_size", "tolerance_pp"):
+        v, spec = figure[k], FIGURE_SCHEMA["properties"][k]
+        if (type(v) not in (float, int) or (k == "columns" and type(v) is not int)
+                or not spec["minimum"] <= v <= spec["maximum"]):
+            raise ValueError(f"Invalid figure {k}")
+    return figure
+
+
+def execute_synergy_R(params, output_path, figure=None):
+    if not isinstance(params, dict) or not isinstance(params.get("settings", {}), dict):
+        raise ValueError("Expected an object with optional settings")
+    ext = os.path.splitext(output_path)[1].lower()
+    if not os.path.isabs(output_path) or ext not in (".png", ".svg", ".pdf", ".html"):
+        raise ValueError("output_path must be an absolute path ending in .png, .svg, .pdf or .html")
+    for key in ("drug_a", "drug_b", "unit_a", "unit_b"):
+        label = params.get(key, "")
+        if not isinstance(label, str) or len(label) > 120 or any(ord(c) < 32 for c in label):
+            raise ValueError(f"{key} must be a single line of text up to 120 characters")
+    drug_a = params.get("drug_a", "").strip() or "Drug A"
+    drug_b = params.get("drug_b", "").strip() or "Drug B"
     conc_a = params.get("concentrations_a", [])
     conc_b = params.get("concentrations_b", [])
     matrix = params.get("matrix", [])
@@ -151,9 +208,9 @@ def execute_synergy_R(params, output_path):
     flip_z = settings.get("flip_z", False)
 
     allowed = {
-        "data_type": {"viability", "inhibition"},
+        "data_type": {"viability", "inhibition", "inhibition_percent"},
         "synergy_model": {"Data", "HSA", "Bliss", "Loewe", "ZIP", "Consensus"},
-        "plot_engine": {"2d_ggplot", "1d_curves", "2d_isobologram", "3d_base"},
+        "plot_engine": {"2d_ggplot", "1d_curves", "2d_isobologram", "3d_base", "comparison"},
         "theme_preset": {"Nature", "Science", "The Economist", "Financial Times"},
         "orientation": {"synergism", "antagonism"},
         "baseline_method": {"none", "negative", "all"},
@@ -166,7 +223,7 @@ def execute_synergy_R(params, output_path):
         "orientation": orientation,
         "baseline_method": baseline_method,
     }
-    if any(value not in allowed[key] for key, value in chosen.items()):
+    if any(not isinstance(value, str) or value not in allowed[key] for key, value in chosen.items()):
         raise ValueError("Unsupported analysis setting")
     if any(not isinstance(flag, bool) for flag in (use_fit, flip_x, flip_y, flip_z)):
         raise ValueError("Boolean analysis settings must be true or false")
@@ -176,6 +233,8 @@ def execute_synergy_R(params, output_path):
         raise ValueError("theta and phi must be finite numbers")
     if not (-90 <= float(phi) <= 90):
         raise ValueError("phi must be between -90 and 90 degrees")
+    if not all(isinstance(x, list) for x in (conc_a, conc_b, matrix)) or not all(isinstance(row, list) for row in matrix):
+        raise ValueError("Expected concentration arrays and a rectangular numeric matrix")
     if len(conc_a) < 2 or len(conc_b) < 2 or len(matrix) != len(conc_b) or any(len(row) != len(conc_a) for row in matrix):
         raise ValueError("Matrix dimensions must match concentration vectors")
     if len(conc_a) > MAX_MATRIX_DIM or len(conc_b) > MAX_MATRIX_DIM:
@@ -183,126 +242,53 @@ def execute_synergy_R(params, output_path):
     numeric_values = conc_a + conc_b + [value for row in matrix for value in row]
     if any(isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) for value in numeric_values):
         raise ValueError("Concentrations and matrix values must be numeric")
-    r_drug_a = json.dumps(drug_a)
-    r_drug_b = json.dumps(drug_b)
-    r_unit_a = json.dumps(str(params.get("unit_a", "uM")))
-    r_unit_b = json.dumps(str(params.get("unit_b", "uM")))
-    r_data_type, r_model, r_engine = map(json.dumps, (data_type, synergy_model, plot_engine))
-    r_theme, r_orientation, r_baseline = map(json.dumps, (theme_preset, orientation, baseline_method))
-    r_title = json.dumps(f"{drug_a} + {drug_b} Synergy")
-    r_output_path = json.dumps(output_path)
-    r_project_root = json.dumps(os.path.dirname(os.path.abspath(__file__)))
-    r_use_fit = "TRUE" if use_fit else "FALSE"
-    r_flip_x = "TRUE" if flip_x else "FALSE"
-    r_flip_y = "TRUE" if flip_y else "FALSE"
-    r_flip_z = "TRUE" if flip_z else "FALSE"
-    
-    # Flatten matrix
-    flat_matrix = []
-    for row in matrix:
-        flat_matrix.extend(row)
-        
-    # Formulate R script
-    r_template = f"""
-source(file.path({r_project_root}, "SynergyCalculations.R"))
-source(file.path({r_project_root}, "Make3DPlotFunctions.R"))
-
-# Recreate data matrix
-flat_vals <- c({", ".join(map(str, flat_matrix))})
-conc_a <- c({", ".join(map(str, conc_a))})
-conc_b <- c({", ".join(map(str, conc_b))})
-
-xx <- matrix(flat_vals, nrow = length(conc_b), ncol = length(conc_a), byrow = TRUE)
-colnames(xx) <- paste0(conc_a, {r_unit_a})
-rownames(xx) <- paste0(conc_b, {r_unit_b})
-xx <- as.data.frame(xx)
-
-res <- calculate_synergy(
-  xx, 
-  data_type = {r_data_type},
-  use_fit = {r_use_fit}, 
-  control_row = 1, 
-  control_col = 1,
-  baseline_method = {r_baseline},
-  fici_endpoint = {float(fici_endpoint)}
-)
-res$condition_A <- {r_drug_a}
-res$condition_B <- {r_drug_b}
-if (nzchar({r_unit_a})) res$axis_label_A <- paste0(res$condition_A, " (", {r_unit_a}, ")")
-if (nzchar({r_unit_b})) res$axis_label_B <- paste0(res$condition_B, " (", {r_unit_b}, ")")
-
-# Output summary stats
-scores <- if ({r_model} == "Data") res$raw_inhibition else res[[{r_model}]]$scores
-max_score <- max(scores, na.rm = TRUE)
-min_score <- min(scores, na.rm = TRUE)
-mean_score <- mean(scores, na.rm = TRUE)
-
-cat("STATS_START\\n")
-cat(jsonlite::toJSON(list(
-  max_synergy = max_score, min_synergy = min_score, mean_synergy = mean_score,
-  minimum_fici = res$FICI$minimum, fici_interpretation = res$FICI$interpretation,
-  fici_endpoint = res$FICI$endpoint,
-  drug_a_ic50 = if (!is.null(res$single_fit_A)) sprintf("%.4f", res$single_fit_A[3]) else "N/A",
-  drug_b_ic50 = if (!is.null(res$single_fit_B)) sprintf("%.4f", res$single_fit_B[3]) else "N/A",
-  dose_labels_a = colnames(res$raw_inhibition), dose_labels_b = rownames(res$raw_inhibition),
-  loewe_limited_wells = sum(res$Loewe$limited)
-), auto_unbox = TRUE, digits = 8, na = "null"), "\\n")
-cat("STATS_END\\n")
-
-# Render plot
-png({r_output_path}, width = 800, height = 600, res = 120)
-if ({r_engine} == "2d_ggplot") {{
-  p <- ggplot_synergy_heatmap(res, {r_model}, {r_orientation}, {r_theme}, {r_title},
-                              flip_x = {r_flip_x}, flip_y = {r_flip_y}, flip_z = {r_flip_z})
-  print(p)
-}} else if ({r_engine} == "1d_curves") {{
-  p <- ggplot_single_agent_fits(res, {r_theme})
-  print(p)
-}} else if ({r_engine} == "2d_isobologram") {{
-  p <- ggplot_isobologram(res, {r_theme}, {r_title}, flip_x = {r_flip_x}, flip_y = {r_flip_y})
-  print(p)
-}} else {{
-  raw_plot(res, {r_model}, {r_theme}, theta = {float(theta)}, phi = {float(phi)},
-           flip_x = {r_flip_x}, flip_y = {r_flip_y}, flip_z = {r_flip_z})
-}}
-dev.off()
-"""
-
-    with tempfile.NamedTemporaryFile(suffix=".R", mode="w", delete=False) as f:
-        f.write(r_template)
-        temp_script_path = f.name
-        
-    try:
-        log(f"Running Rscript on {temp_script_path}")
+    if any(min(axis) < 0 or axis.count(0) != 1 for axis in (conc_a, conc_b)):
+        raise ValueError("Each concentration axis needs one zero and non-negative doses")
+    control_row = settings.get("control_row", conc_b.index(0) + 1)
+    control_col = settings.get("control_col", conc_a.index(0) + 1)
+    for n, axis in ((control_row, conc_b), (control_col, conc_a)):
+        if type(n) is not int or not 1 <= n <= len(axis):
+            raise ValueError("Control coordinates must be within the matrix")
+    if figure is None:
+        figure = settings.get("figure")
+    if figure is not None or ext != ".png":
+        chosen["plot_engine"] = "comparison"
+    payload = dict(chosen, drug_a=drug_a, drug_b=drug_b,
+                   unit_a=str(params.get("unit_a", "uM")), unit_b=str(params.get("unit_b", "uM")),
+                   concentrations_a=conc_a, concentrations_b=conc_b, matrix=matrix,
+                   control_row=control_row, control_col=control_col,
+                   theta=theta, phi=phi, use_fit=use_fit, fici_endpoint=fici_endpoint,
+                   flip_x=flip_x, flip_y=flip_y, flip_z=flip_z, format=ext[1:],
+                   figure=validated_figure({} if figure is None else figure))
+    # The interpreter and script are fixed. No request field becomes R source,
+    # a command-line option, or a graphics device filename.
+    root = os.path.dirname(os.path.abspath(__file__))
+    request = json.dumps(payload, ensure_ascii=False, allow_nan=False)
+    if len(request.encode("utf-8")) > MAX_PAYLOAD_BYTES:
+        raise ValueError("Analysis payload exceeds 2 MB safety limit")
+    with tempfile.TemporaryDirectory(prefix="checkerboardr-") as temp:
+        artifact = os.path.join(temp, "result" + ext)
         result = subprocess.run(
-            ["Rscript", temp_script_path],
-            capture_output=True,
-            text=True,
-            timeout=120
+            ["Rscript", "--vanilla", "mcp_runner.R", artifact], cwd=root,
+            input=request + "\n", capture_output=True, encoding="utf-8", timeout=120, check=False
         )
-        if result.returncode != 0:
-            log(f"Rscript failed: {result.stderr}")
-            raise RuntimeError(f"R synergy calculations failed: {result.stderr}")
-            
-        # Parse metrics out of stdout
-        output_lines = result.stdout.split("\n")
-        stats_json = None
-        in_stats = False
-        for line in output_lines:
-            if line.strip() == "STATS_START":
-                in_stats = True
-                continue
-            if line.strip() == "STATS_END":
-                in_stats = False
-                continue
-            if in_stats:
-                stats_json = json.loads(line.strip())
-                break
-                
-        return stats_json
-    finally:
-        if os.path.exists(temp_script_path):
-            os.remove(temp_script_path)
+        if result.returncode:
+            log(result.stderr)
+            raise RuntimeError("R calculation failed. Check the matrix, controls and installed packages.")
+        stats = json.loads(result.stdout)
+        parent = os.path.dirname(output_path)
+        os.makedirs(parent, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=parent, delete=False) as staged:
+            try:
+                with open(artifact, "rb") as src:
+                    shutil.copyfileobj(src, staged)
+                staged.close()
+                os.replace(staged.name, output_path)
+            finally:
+                if os.path.exists(staged.name):
+                    os.unlink(staged.name)
+        return stats
+
 
 def main():
     log("CheckerBoardR MCP Server starting...")
@@ -327,7 +313,7 @@ def main():
                         },
                         "serverInfo": {
                             "name": "checkerboardr-mcp-server",
-                            "version": "2.1.5"
+                            "version": "2.2.0"
                         }
                     }
                 }
@@ -345,7 +331,7 @@ def main():
                         "tools": [
                             {
                                 "name": "calculate_synergy_mcp",
-                                "description": "Loads a structured drug combination payload (JSON or XML), calculates FICI plus HSA/Bliss/Loewe/ZIP/Consensus interactions using the R backend, and saves the rendered plot (2d_ggplot, 1d_curves, 2d_isobologram, or 3d_base with optional theta/phi) as a PNG image.",
+                                "description": "Loads a structured drug combination payload (JSON or XML), calculates FICI plus HSA/Bliss/Loewe/ZIP/Consensus interactions using the R backend, and saves the rendered plot (2d_ggplot, 1d_curves, 2d_isobologram, or 3d_base with optional theta/phi) as PNG. Set figure for multi-model comparison, SVG/PDF panels or an HTML analysis report.",
                                 "inputSchema": {
                                     "type": "object",
                                     "properties": {
@@ -358,17 +344,15 @@ def main():
                                             "type": "string",
                                             "description": "The raw JSON or XML string containing drug names, concentrations, and the viability/inhibition matrix"
                                         },
-                                        "output_path": {
-                                            "type": "string",
-                                            "description": "Absolute path where the resulting PNG plot image should be saved"
-                                        }
+                                        "figure": FIGURE_SCHEMA,
+                                        "output_path": OUTPUT_SCHEMA
                                     },
                                     "required": ["data_format", "data_content", "output_path"]
                                 }
                             },
                             {
                                 "name": "calculate_synergy_from_csv",
-                                "description": "Reads a local CSV, TSV, or TAB checkerboard file directly by absolute path, computes FICI plus HSA/Bliss/Loewe/ZIP/Consensus synergy metrics via R, and saves a rendered PNG plot.",
+                                "description": "Reads a local CSV, TSV, or TAB checkerboard file directly by absolute path, computes FICI plus HSA/Bliss/Loewe/ZIP/Consensus synergy metrics via R, and exports PNG plots, multi-model SVG/PDF panels or a replayable HTML report.",
                                 "inputSchema": {
                                     "type": "object",
                                     "properties": {
@@ -376,19 +360,21 @@ def main():
                                             "type": "string",
                                             "description": "Absolute path to a CSV, TSV, or TAB checkerboard file with concentrations in the header row and first column"
                                         },
-                                        "output_path": {
-                                            "type": "string",
-                                            "description": "Absolute path where the resulting PNG plot image should be saved"
-                                        },
+                                        "figure": FIGURE_SCHEMA,
+                                        "output_path": OUTPUT_SCHEMA,
                                         "drug_a": {"type": "string", "description": "Optional name for column drug (Drug A)"},
                                         "drug_b": {"type": "string", "description": "Optional name for row drug (Drug B)"},
-                                        "data_type": {"type": "string", "enum": ["viability", "inhibition"], "default": "viability"},
+                                        "data_type": {"type": "string", "enum": ["viability", "inhibition", "inhibition_percent"], "default": "viability"},
                                         "synergy_model": {"type": "string", "enum": ["Data", "HSA", "Bliss", "Loewe", "ZIP", "Consensus"], "default": "Bliss"},
-                                        "plot_engine": {"type": "string", "enum": ["2d_ggplot", "1d_curves", "2d_isobologram", "3d_base"], "default": "2d_ggplot"},
+                                        "plot_engine": {"type": "string", "enum": ["2d_ggplot", "1d_curves", "2d_isobologram", "3d_base", "comparison"], "default": "2d_ggplot"},
                                         "theme_preset": {"type": "string", "enum": ["Nature", "Science", "The Economist", "Financial Times"], "default": "Nature"},
                                         "orientation": {"type": "string", "enum": ["synergism", "antagonism"], "default": "synergism"},
                                         "fici_endpoint": {"type": "number", "description": "Fractional inhibition endpoint in (0, 1], default 0.9"},
                                         "baseline_method": {"type": "string", "enum": ["none", "negative", "all"], "default": "none"},
+                                        "use_fit": {"type": "boolean", "default": True},
+                                        "flip_x": {"type": "boolean"}, "flip_y": {"type": "boolean"}, "flip_z": {"type": "boolean"},
+                                        "control_row": {"type": "integer", "minimum": 1},
+                                        "control_col": {"type": "integer", "minimum": 1},
                                         "theta": {"type": "number", "description": "3D azimuth rotation angle in degrees (default -60)"},
                                         "phi": {"type": "number", "description": "3D elevation angle in [-90, 90] degrees (default 30)"}
                                     },
@@ -408,13 +394,9 @@ def main():
                 
                 if tool_name in {"calculate_synergy_mcp", "calculate_synergy_from_csv"}:
                     try:
-                        requested_output = arguments.get("output_path")
-                        if not isinstance(requested_output, str) or not requested_output.strip():
-                            raise ValueError("output_path must be a non-empty absolute PNG path")
-                        output_path = os.path.abspath(requested_output)
-                        if not os.path.isabs(requested_output) or not output_path.lower().endswith(".png"):
-                            raise ValueError("output_path must be an absolute path ending in .png")
-                        os.makedirs(os.path.dirname(output_path), exist_ok=True)
+                        output_path = arguments.get("output_path")
+                        if not isinstance(output_path, str) or not os.path.isabs(output_path):
+                            raise ValueError("output_path must be a non-empty absolute path")
                         if tool_name == "calculate_synergy_mcp":
                             data_format = arguments.get("data_format")
                             data_content = arguments.get("data_content")
@@ -433,7 +415,7 @@ def main():
                                 k: arguments[k]
                                 for k in ("synergy_model", "plot_engine", "theme_preset", "orientation",
                                           "fici_endpoint", "baseline_method", "theta", "phi",
-                                          "use_fit", "flip_x", "flip_y", "flip_z")
+                                          "control_row", "control_col", "use_fit", "flip_x", "flip_y", "flip_z")
                                 if k in arguments and arguments[k] is not None
                             }
                             parsed_data = parse_delimited_file(
@@ -444,13 +426,17 @@ def main():
                                 settings=csv_settings
                             )
                             
-                        stats = execute_synergy_R(parsed_data, output_path)
+                        stats = execute_synergy_R(parsed_data, output_path, arguments.get("figure"))
                         
+                        means = ", ".join(f"{row['Model']} {row['Mean']:.3f}"
+                                          for row in stats["comparison"]["summary_pp"])
                         summary_text = (
-                            f"Success! Synergy plot generated and saved to: {output_path}\n\n"
+                            f"Success! Analysis saved to: {output_path}\n\n"
                             f"=== Computed Synergy Summary ===\n"
                             f"Drug A: {parsed_data.get('drug_a')} | Drug B: {parsed_data.get('drug_b')}\n"
                             f"Reference Model: {parsed_data.get('settings', {}).get('synergy_model', 'Bliss')}\n"
+                            f"{stats['comparison']['note']}\n"
+                            f"Combination-well means (percentage points): {means}\n"
                             f"Max Synergy: {stats.get('max_synergy')}\n"
                             f"Max Antagonism: {stats.get('min_synergy')}\n"
                             f"Mean Grid Score: {stats.get('mean_synergy')}\n"
@@ -472,6 +458,7 @@ def main():
                                         "text": summary_text
                                     }
                                 ],
+                                "structuredContent": stats,
                                 "isError": False
                             }
                         }

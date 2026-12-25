@@ -12,9 +12,17 @@ catalogue = ROOT / "www/catalogue"
 entries = json.loads((catalogue / "records.json").read_text())
 for entry in entries:
     path = catalogue / "matrices" / (entry["id"] + ".csv")
+    if entry["kind"] == "growth":
+        try:
+            server.parse_delimited_file(str(path))
+        except ValueError as e:
+            assert "Invalid concentration label" in str(e)
+        else:
+            raise AssertionError(f"Plate coordinates were treated as doses for {entry['id']}")
+        continue
     parsed = server.parse_delimited_file(str(path))
     assert parsed["unit_a"] == parsed["unit_b"] == entry["unit"], entry["id"]
-print(f"PASS: {len(entries)} catalogue matrices retain both axis units")
+print(f"PASS: {len(entries)} catalogue matrices checked for valid units or rejection of unmapped wells")
 
 with tempfile.TemporaryDirectory() as temp:
     path = Path(temp) / "A_B.csv"

@@ -84,7 +84,7 @@ shinyUI(fluidPage(
         '"url":"https://checkerboardr.chemgrid.org/",',
         '"description":"Analyze antibiotic, antifungal and cancer drug combinations with FICI, HSA, Bliss, Loewe, ZIP and consensus checkerboard calculations.",',
         '"applicationCategory":"ScientificApplication","operatingSystem":"Web",',
-        '"softwareVersion":"2.1.5",',
+        '"softwareVersion":"2.2.0",',
         '"image":"https://checkerboardr.chemgrid.org/checkerboardr-synergy-heatmap.png",',
         '"isAccessibleForFree":true,',
         '"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},',
@@ -102,7 +102,7 @@ shinyUI(fluidPage(
         "%3Cpath d='M7 7h9v9H7zm9 9h9v9h-9z' fill='white'/%3E%3C/svg%3E"
       )
     ),
-    tags$script(src = "checkerboard-analytics.js?v=1", defer = NA),
+    tags$script(src = "checkerboard-analytics.js?v=2", defer = NA),
     tags$style(HTML("
       /* Premium Light Blue Bootstrap Styling */
       body, h1, h2, h3, h4, h5, h6, .shiny-text-output, label {
@@ -470,14 +470,14 @@ shinyUI(fluidPage(
   div(
     class = "header-bar",
     h1("CheckerboardR", span("Analyze drug combinations and perform checkerboard synergy calculations", class = "subtitle")),
-    span("v2.1.5", class = "version-badge")
+    span("v2.2.0", class = "version-badge")
   ),
   
   sidebarLayout(
     sidebarPanel(
       # Quick-start panel on About, News, and FAQ tabs (prevents empty sidebar on first load)
       conditionalPanel(
-        condition = "input.tabs1 != 'Data upload' && input.tabs1 != 'Data visualization'",
+        condition = "input.tabs1 != 'Data upload' && input.tabs1 != 'Data visualization' && input.tabs1 != 'Compare models'",
         h4("Quick Start"),
         p(style = "font-size:13.5px; color:#475569; margin-bottom:14px;",
           "Jump straight into a preloaded synergy matrix, run a fast FICI check, or browse 422 catalogue datasets."),
@@ -500,6 +500,25 @@ shinyUI(fluidPage(
                          "Documentation & MCP Wiki",
                          tags$small("Algorithms, vector export, and AI assistant setup")))
         )
+      ),
+      conditionalPanel(
+        condition = "input.tabs1 == 'Compare models' && !output.growthOnly",
+        h4("Figure builder"),
+        checkboxGroupInput("figureModels", "Score panels",
+          choices = c("Bliss", "Loewe", "HSA", "ZIP", "Consensus"),
+          selected = c("Bliss", "Loewe", "HSA"), inline = TRUE),
+        textInput("figureTitle", "Figure title", placeholder = "Optional, up to 120 characters"),
+        fluidRow(
+          column(6, numericInput("figureColumns", "Columns", 3, min = 1, max = 3, step = 1)),
+          column(6, numericInput("panelSize", "Panel size (in)", 3.5, min = 3, max = 6, step = .5))
+        ),
+        selectInput("figurePalette", "Negative to positive",
+                    c("Blue to red" = "blue-red", "Purple to green" = "purple-green")),
+        checkboxInput("figureNumbers", "Show scores where space permits", FALSE),
+        checkboxInput("figureHighlight", "Outline opposite signs", TRUE),
+        numericInput("comparisonTolerance", "Neutral range (± percentage points)", 0, min = 0, max = 100, step = .5),
+        helpText("The comparison always uses Bliss, Loewe and HSA. Panel choices change the figure only."),
+        helpText("Set fitting, axis labels and flips under Data visualization. Change normalization under Data upload.")
       ),
       # Controls for Data Upload Tab
       conditionalPanel(
@@ -666,6 +685,7 @@ shinyUI(fluidPage(
                    tags$li("Calculates the fractional inhibitory concentration index (FICI/ΣFIC) at a selectable inhibition endpoint, alongside HSA, Bliss, Loewe, ZIP, and consensus response-surface models."),
                    tags$li("Zero-dependency robust single-agent 4-parameter logistic (4PL) Hill curve fitting with linear monotonic interpolation fallbacks."),
                    tags$li("Stunning interactive 3D WebGL visualizations via Plotly and high-resolution 2D contoured heatmaps using ggplot2."),
+                   tags$li("Use Compare models to inspect disagreements, build multi-panel figures and save replayable reports."),
                    tags$li("Export vectors directly in EPS, PDF, and SVG formats matching styling guidelines from premier scientific journals.")
                  ),
                  h4("Data Preprocessing & Formats"),
@@ -756,9 +776,39 @@ shinyUI(fluidPage(
                  chemgrid_citation("resultsCitation")
         ),
         
+        tabPanel("Compare models",
+          conditionalPanel(condition = "output.growthOnly",
+            h3("Dose map unavailable"),
+            p("This archive grid has no verified dose map. Use Data visualization for measured growth.")),
+          conditionalPanel(condition = "!output.growthOnly",
+            h3("Compare interaction models"),
+            p("Scores use percentage points (pp). Positive values indicate more inhibition than expected. ",
+              "An outline marks wells with scores on both sides of the neutral range. This is a descriptive check."),
+            div(class = "methods-box", role = "status", textOutput("comparisonStatus")),
+            uiOutput("figurePreview"),
+            conditionalPanel(condition = "output.figureReady",
+              div(style = "display:flex; flex-wrap:wrap; gap:10px; margin:12px 0;",
+                downloadButton("downloadFigureSVG", "Editable SVG"),
+                downloadButton("downloadFigurePDF", "Vector PDF"),
+                downloadButton("downloadReport", "Offline HTML report")),
+              helpText("The report includes the 3D plots, dose responses, all input measurements, settings and calculated matrices. Review before sharing."),
+              checkboxInput("showReportPlots", "Preview 3D surfaces and single-agent effects", FALSE),
+              conditionalPanel(condition = "input.showReportPlots", uiOutput("reportPreview"))),
+            h4("Combination wells"),
+            p("Summary statistics exclude zero-dose rows and columns."),
+            div(style = "overflow:auto", tableOutput("comparisonSummary")),
+            h4("Dose pairs"),
+            p("Wells with opposite signs appear first. Spread is the largest score minus the smallest. A limited Loewe estimate reached a response boundary."),
+            div(style = "overflow:auto; max-height:420px", tableOutput("comparisonWells"))
+          )
+        ),
         tabPanel("News",
                  h4("News & Release Notes"),
-                 h5("December 25, 2026"),
+                 h5("December 25, 2026 · Version 2.2.0"),
+                 h4("Model comparison, vector figures and reports"),
+                 p("Compare Bliss, Loewe and HSA well by well, build a figure with a shared colour scale and save a replayable offline HTML report with 3D surfaces and single-agent dose responses. Both MCP tools offer the same exports."),
+                 p("Try the ", tags$a(href = "?example=cokol-rapamycin-tacrolimus-s-cerevisiae-by4741-dataset-rap-tac-txt", "rapamycin × tacrolimus example"),
+                   " and open Compare models. See the ", tags$a(href = "https://github.com/jwildenhain/CheckerBoardR.shiny/wiki/Comparison-and-reports", "illustrated report guide"), "."),
                  h4("Six more ChemGRID growth grids"),
                  p("Explore 26 ChemGRID pairs with editable growth heatmaps and surfaces. The six additions passed a second check for isolated spikes and dips."),
                  h4("Corrected Cokol axes"),
@@ -815,6 +865,21 @@ shinyUI(fluidPage(
         
         tabPanel("FAQ",
                  h4("Frequently Asked Questions"),
+                 h5("What does an outline mean in Compare models?"),
+                 p("At least one of Bliss, Loewe and HSA is above the positive tolerance and one falls below its negative. Changing the tolerance affects flags and counts only. Controls are excluded from the table."),
+                 h5("How do I read the 3D surfaces and single-agent curves?"),
+                 p("In Compare models, select Preview 3D surfaces and single-agent effects. Switch between Front and Opposite corner. ",
+                   "Score heights use percentage points. Observed and reference heights use percent inhibition. Dose steps have equal spacing. ",
+                   "For free rotation, use the Plotly surface under Data visualization."),
+                 p("The circles show measured inhibition when the other agent is absent. The solid curve shows the fit or interpolation. ",
+                   "The dashed line marks the FICI endpoint. Expand the dose table to compare each measurement with the curve."),
+                 h5("What is included when I share an offline report?"),
+                 p("The HTML file contains all measurements, including replicates and applied edits, settings, calculations, figures and citations. ",
+                   "Check the contents before sharing. It opens offline even if the preview was closed."),
+                 h5("Can I reproduce a report?"),
+                 p("Save it as report.html. In the matching CheckerBoardR source directory run ",
+                   tags$code("Rscript --vanilla replay_report.R report.html results.csv figure.svg"),
+                   ". Use the R version recorded in the report. Replay checks the calculation file and compares the recalculated CSV with the saved values."),
                  h5("How should I cite CheckerBoardR?"),
                  p("Please cite ", tags$a(href = "https://doi.org/10.1038/sdata.2016.95",
                    "Wildenhain et al., Scientific Data 3, 160095 (2016)"),
@@ -835,7 +900,7 @@ shinyUI(fluidPage(
                    "The SEM and bootstrap interval stay with the same dose pair."),
                  h5("Why does the copied methods paragraph change?"),
                  p("The paragraph summarizes your selection under Matrix to visualize. Select Synergy score before copying if you want to report interaction scores. ",
-                   "The app averages the whole grid in fractional units. The catalogue reports Bliss in percentage points over wells containing both drugs."),
+                   "Data visualization averages the whole grid in fractional units. Compare models and the catalogue use percentage points over wells containing both drugs."),
                  h5("Why do some ChemGRID records show growth only?"),
                  p("The archive preserves the wells, but some dose labels or compound assignments are unresolved. Each record describes the evidence. You can edit growth, change views and download the grid. Interaction scores are withheld until the dose map is confirmed."),
                  h5("How do I load and edit a published matrix?"),
@@ -861,7 +926,7 @@ shinyUI(fluidPage(
                  pre("<drug_combination>\n  <drug_a name=\"Fluconazole\">\n    <concentrations>0,0.125,0.25,0.5,1.0,2.0</concentrations>\n  </drug_a>\n  <drug_b name=\"Voriconazole\">\n    <concentrations>0,0.015,0.03,0.06,0.12,0.24</concentrations>\n  </drug_b>\n  <data_representation>viability</data_representation>\n  <matrix>\n    <row>1.00,0.94,0.88,0.80,0.72,0.65</row>\n    <row>0.95,0.89,0.82,0.75,0.68,0.60</row>\n    <row>0.88,0.82,0.75,0.68,0.60,0.52</row>\n    <row>0.78,0.72,0.65,0.58,0.50,0.42</row>\n    <row>0.65,0.58,0.50,0.42,0.35,0.28</row>\n    <row>0.50,0.42,0.35,0.28,0.20,0.12</row>\n  </matrix>\n  <settings>\n    <synergy_model>Loewe</synergy_model>\n    <plot_engine>2d_ggplot</plot_engine>\n    <theme_preset>Science</theme_preset>\n    <orientation>synergism</orientation>\n  </settings>\n</drug_combination>"),
                  br(),
                  h5("What is the Model Context Protocol (MCP) server, and how do I configure it?"),
-                 p("The local Python MCP server runs R and saves a PNG. Use ", code("calculate_synergy_from_csv"),
+                 p("Both local MCP tools return a model comparison. Use .png for single plots, .svg or .pdf for multi-panel figures and .html for a report. Use ", code("calculate_synergy_from_csv"),
                    " for CSV, TSV or TAB files and ", code("calculate_synergy_mcp"), " for JSON or XML. ",
                    "The file importer preserves each axis unit. Use one unit per axis. ",
                    tags$a(href = "https://github.com/jwildenhain/CheckerBoardR.shiny/wiki/MCP-setup-and-LLM-workflow", "MCP setup and examples")),

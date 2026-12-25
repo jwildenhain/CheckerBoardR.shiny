@@ -8,6 +8,8 @@ library(shiny)
 library(plotly)
 source("SynergyCalculations.R")
 source("Make3DPlotFunctions.R")
+source("Comparison.R")
+source("AnalysisReport.R")
 source("PublishedExamples.R", local = TRUE)
 
 # Sanitize errors shown in the browser and bound upload/resource limits server-side.
@@ -439,6 +441,11 @@ shinyServer(function(input, output, session) {
       } else {
         do.call(calculate_synergy, c(list(xx = df), common_args))
       }
+      res$settings <- common_args
+      if (length(matrices) > 1) {
+        res$settings$iterations <- safe_boot_iters
+        res$settings$seed <- 123L
+      }
       condition_labels <- activeConditionLabels()
       res$condition_A <- condition_labels$a
       res$condition_B <- condition_labels$b
@@ -707,7 +714,7 @@ shinyServer(function(input, output, session) {
     } else ""
     sprintf(
       paste0(
-        "Drug combination effects between %s and %s were analyzed using CheckerBoardR v2.1.5 ",
+        "Drug combination effects between %s and %s were analyzed using CheckerBoardR v2.2.0 ",
         "(https://checkerboardr.chemgrid.org/, https://github.com/jwildenhain/CheckerBoardR.shiny). ",
         "The associated ChemGRID resource is described by ",
         "Wildenhain et al. (2016, https://doi.org/10.1038/sdata.2016.95). ",
@@ -719,6 +726,68 @@ shinyServer(function(input, output, session) {
       res$baseline_method, limit_clause, fici_clause, rep_clause
     )
   })
+
+  comparison <- reactive({
+    res <- synergyResults()
+    shiny::validate(need(!is.null(res), "Choose a checkerboard under Data upload."))
+    compare_models(res, clamp_num(input$comparisonTolerance, 0, 100, 0))
+  })
+  output$comparisonStatus <- renderText(comparison_note(comparison()))
+  output$comparisonSummary <- renderTable(comparison()$summary, digits = 2)
+  output$comparisonWells <- renderTable(comparison()$wells, digits = 3, striped = TRUE)
+
+  figureOptions <- reactive({
+    shiny::validate(need(length(input$figureModels) >= 2, "Choose at least two score panels."),
+                    need(nchar(input$figureTitle) <= 120, "Limit the title to 120 characters."))
+    figure_settings(input$figureModels, as.integer(clamp_num(input$figureColumns, 1, 3, 3)),
+      input$figureTitle, input$figurePalette, isTRUE(input$figureNumbers), isTRUE(input$figureHighlight),
+      isTRUE(input$flipDataX), isTRUE(input$flipDataY), clamp_num(input$panelSize, 3, 6, 3.5))
+  })
+  figure <- reactive({
+    cmp <- comparison()
+    comparison_figure(synergyResults(), cmp, figureOptions())
+  })
+  preview <- reactive(figure_uri(figure()))
+  output$figureReady <- reactive({
+    identical(input$tabs1, "Compare models") && !published$growth_only() &&
+      isTRUE(tryCatch(nzchar(preview()), error = function(e) FALSE))
+  })
+  outputOptions(output, "figureReady", suspendWhenHidden = FALSE)
+  output$figurePreview <- renderUI({
+    tags$img(src = preview(), alt = paste("Score heatmaps for", paste(figureOptions()$models, collapse = ", ")),
+             style = "width:100%; height:auto; margin:12px 0")
+  })
+  # Build additional report plots on demand, reusing the preview on download.
+  reportVisuals <- reactive(report_visuals(req(synergyResults()), figureOptions()))
+  output$reportPreview <- renderUI({
+    req(isTRUE(input$showReportPlots))
+    reportVisuals()
+  })
+  figureDownload <- function(format, mime) {
+    downloadHandler(
+      filename = function() paste0("CheckerBoardR_panels.", format),
+      content = function(file) write_figure(figure(), file, format),
+      contentType = mime)
+  }
+  output$downloadFigureSVG <- figureDownload("svg", "image/svg+xml")
+  output$downloadFigurePDF <- figureDownload("pdf", "application/pdf")
+  output$downloadReport <- downloadHandler(
+    filename = function() "CheckerBoardR_report.html", contentType = "text/html",
+    content = function(file) {
+      res <- req(synergyResults())
+      src <- switch(input$dataInput,
+        "1" = list(label = paste("Bundled sample", SAMPLE_FILES[[input$sampleData]])),
+        "2" = list(label = "Uploaded measurements"),
+        "3" = list(label = "Pasted measurements"),
+        "4" = {
+          entry <- published$record()
+          list(label = paste(entry$model, entry$endpoint, sep = " · "), id = entry$id,
+               paper = entry$paper, edited = published$edited())
+        })
+      snapshot <- analysis_input(analysisMatrices(), res, res$settings, src, figureOptions(), comparison()$tolerance)
+      write_analysis_report(file, res, comparison(), preview(), snapshot, reportVisuals())
+    }
+  )
 
   output$downloadMatrixCSV <- downloadHandler(
     filename = function() paste0("CheckerboardR_score_reference_matrices_", Sys.Date(), ".csv"),

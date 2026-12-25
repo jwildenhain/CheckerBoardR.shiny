@@ -7,13 +7,18 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libcairo2-dev \
     libcurl4-openssl-dev \
     libssl-dev \
+    libfontconfig1-dev \
+    libfreetype6-dev \
+    libharfbuzz-dev \
+    libfribidi-dev \
+    libpng-dev \
     libxml2-dev \
     libxt-dev \
     tini \
     && rm -rf /var/lib/apt/lists/*
 
 # Install required R packages (use image default binary repo when available)
-RUN R -e "install.packages(c('plotly', 'ggplot2', 'RColorBrewer', 'jsonlite', 'xml2', 'readxl'), Ncpus = 4)"
+RUN R -e "install.packages(c('plotly', 'ggplot2', 'RColorBrewer', 'jsonlite', 'xml2', 'readxl', 'svglite', 'htmltools'), Ncpus = 4)"
 
 # Remove default Shiny apps
 RUN rm -rf /srv/shiny-server/*

@@ -1,4 +1,4 @@
-# CheckerBoardR.shiny (v2.1.5)
+# CheckerBoardR.shiny (v2.2.0)
 ##### Modernized Shiny Webportal for Multi-Model Drug Combination Synergy & Antagonism Analysis
 
 CheckerBoardR.shiny analyzes drug combinations and performs checkerboard synergy calculations for antibiotic, antifungal, and cancer studies. It supports endpoint-based fractional inhibitory concentration indices (FICI), relative cell viability normalization, percent inhibition mapping, and multiple response-surface models.
@@ -19,6 +19,49 @@ TyersChem2 development deployment: http://checkerboardr.198.58.117.28.nip.io/
 
 ![CheckerBoardR 3D Plotly Synergy Surface](screenshot_3d_plotly.png)
 ![CheckerBoardR 2D Bliss Synergy Heatmap](www/checkerboardr-synergy-heatmap.png)
+
+## Compare models and export a report
+
+Open **Compare models** after loading a dose-labelled checkerboard. The default panels show Bliss, Loewe and HSA scores with one symmetric colour scale. Each score is 100 times the difference between adjusted inhibition and the model reference, expressed in percentage points (pp). Summary statistics exclude zero-dose controls. The single-plot summary in **Data visualization** still uses fractional units over the full grid.
+
+**Opposite** marks a combination with at least one score above the positive tolerance and one below the negative tolerance among the three models. Scores on the boundaries count as neutral. The default is zero with a numerical noise floor of 0.00000001 pp. **Spread** is the maximum minus minimum score. The table puts conflicts first, then sorts by decreasing spread. These are descriptive flags. Examine boundary-limited Loewe estimates before interpreting a conflict. The 26 coordinate-only archive grids remain growth-only.
+
+Use **Figure builder** to choose two to five score panels, a title, layout, panel size, palette and optional well labels. ZIP and Consensus are available as extra panels. Outlines always refer to the same three-model comparison. X and Y flips and custom axis titles follow **Data visualization**. The signed scale stays fixed in direction. Dense figures thin ticks and omit well text when it would be too small. SVG preserves editable text and vector cells. PDF uses Cairo.
+
+**Offline HTML report** includes the figure, source citation and edit status for published examples, settings, individual input matrices, model summaries, FICI and the full fractional results CSV. Keep the report private when it contains unpublished measurements. It opens without a server or external scripts.
+
+Choose **Preview 3D surfaces and single-agent effects** in Compare models to inspect the extra plots. Every HTML report from Shiny or either MCP tool includes them, even when the preview is closed.
+
+- **3D interaction scores** use the heatmap scale in percentage points. Select Front or Opposite corner to change the viewpoint offline. Each vertex represents one tested well. The colour of each triangle represents its mean vertex value. Dose steps have equal spacing, including for serial dilutions.
+- **Single-agent dose responses** use the actual zero-dose row for A and zero-dose column for B. The dashed line marks the chosen FICI endpoint. Expand the table to inspect original and adjusted inhibition, curve predictions and replicate bootstrap limits. The mean absolute deviation compares the displayed curve with the adjusted measurements at tested doses.
+- **Observed and expected inhibition** compares the adjusted grid with each selected reference surface in percent. ZIP uses the fitted combination response to calculate its scores. For grids with more than 600 wells the report embeds PNG surfaces to control file size. The complete results remain available in the CSV.
+
+To verify and recreate the results from a saved report, run the following in the matching checkout.
+
+```sh
+Rscript --vanilla replay_report.R CheckerBoardR_report.html results.csv figure.svg
+```
+
+The third argument is optional and accepts SVG or PDF. Replay checks the calculation file checksum and recomputes the saved CSV before writing results. Use the recorded R version for reproducibility. Replicates are recalculated separately with the saved iteration count and seed. The embedded checksum checks version compatibility only.
+
+### MCP comparison exports
+
+Both stdio tools accept a top-level `figure` object. The output suffix selects a replayable report (`.html`), vector figure (`.svg` or `.pdf`) or plot (`.png`). PNG retains single-plot behaviour unless you request `plot_engine: "comparison"` or supply `figure`. The response includes the three-model summary in `structuredContent.comparison` and per-well values in `wells_pp` for comparison exports. A request to `calculate_synergy_from_csv` can use these arguments.
+
+```json
+{
+  "input_path": "/absolute/path/antagonism.csv",
+  "output_path": "/absolute/path/analysis.html",
+  "figure": {
+    "models": ["Bliss", "Loewe", "HSA", "ZIP"],
+    "columns": 2, "panel_size": 4, "palette": "blue-red",
+    "numbers": true, "highlight": true, "tolerance_pp": 1,
+    "title": "Interaction scores"
+  }
+}
+```
+
+The same `figure` object works alongside `data_format` and `data_content` in `calculate_synergy_mcp`. For viability, the MCP defaults to the intersection of the zero-dose axes. Override it with one-based `control_row` and `control_col` in CSV arguments or JSON settings. Use `inhibition_percent` for explicitly percentage-based inputs. Both tools validate numeric cells and settings and pass JSON on standard input to a fixed R script running with `--vanilla`. Requested output names are handled separately by Python. Use the stdio server only with trusted local clients that have permission to read input files and write output paths.
 
 ## Interpreting the corrected calculations
 
@@ -136,7 +179,7 @@ The built-in [CheckerBoardR GitHub Wiki](https://github.com/jwildenhain/CheckerB
 
 ---
 
-## 🚀 Key Features in v2.1.5
+## 🚀 Key Features in v2.2.0
 
 ### 1. Unified Synergy Modeling Engine
 * **4-Parameter Logistic (4PL) Hill Curves:** Fits dose-response levels natively, computing $EC_{50}$, Slope (Hill coefficient), $E_{max}$, and $E_{min}$ using R's numeric optimization.

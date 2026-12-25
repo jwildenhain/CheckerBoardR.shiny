@@ -18,6 +18,8 @@ Use this list for each release candidate. Record the deployed URL, commit, brows
 | UX-10 | MCP integration | Initialize/list; JSON/XML calculation; invalid format/path/tool | Valid requests generate PNG plots and summaries; malformed requests return structured errors without output | `npm run test:mcp` |
 | UX-11 | Search visibility | Canonical, title/description, robots, Open Graph, structured data, sitemap, static guide and preview image | All discovery metadata is present, valid and publicly retrievable | `npm run test:seo` |
 | UX-12 | FICI analysis | Endpoint summary and matrix export | Minimum FICI, interpretation and selected endpoint are displayed; CSV contains the FICI matrix and audit fields | `npm run test:ux:capabilities` |
+| UX-13 | Model comparison and figure builder | Default, changed tolerance, invalid panel count, optional models, edited publication and archive | Interior summaries, editable SVG, vector PDF, offline report replay, archive isolation | `npm run test:ux:comparison` |
+| UX-14 | MCP comparison and data transport | JSON, XML, CSV, labels, rejected fields and replay | Fixed interpreter command, JSON payload, literal text, validation before R startup, matching CSV and SVG labels | `npm run test:mcp` |
 
 ## Numerical and manual release checks
 

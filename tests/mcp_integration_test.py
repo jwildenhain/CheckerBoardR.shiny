@@ -98,7 +98,7 @@ with tempfile.TemporaryDirectory(prefix="checkerboardr-mcp-") as directory:
 
     assert completed.returncode == 0, completed.stderr
     assert len(responses) == 10, responses
-    assert responses[0]["result"]["serverInfo"]["version"] == "2.1.5"
+    assert responses[0]["result"]["serverInfo"]["version"] == "2.2.0"
     assert responses[1]["result"]["tools"][0]["name"] == "calculate_synergy_mcp"
     assert responses[1]["result"]["tools"][1]["name"] == "calculate_synergy_from_csv"
     assert responses[2]["result"]["isError"] is False

@@ -28,8 +28,8 @@ authors:
 repository-code: "https://github.com/jwildenhain/CheckerBoardR.shiny"
 url: "https://checkerboardr.chemgrid.org/"
 license: MIT
-version: "2.1.5"
-date-released: "2026-12-24"
+version: "2.2.0"
+date-released: "2026-12-25"
 abstract: >-
   CheckerBoardR is an open-source R Shiny web portal, curated checkerboard
   catalogue, and Model Context Protocol (MCP) service for analyzing drug

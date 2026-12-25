@@ -106,5 +106,5 @@ published_example <- function(input, output, session) {
   output$downloadPublished <- downloadHandler(
     filename = function() paste0(req(record())$id, ".csv"),
     content = function(file) write.csv(current(), file, fileEncoding = "UTF-8"))
-  list(record = record, current = current, growth_only = growth_only)
+  list(record = record, current = current, growth_only = growth_only, edited = reactive(!is.null(edits())))
 }

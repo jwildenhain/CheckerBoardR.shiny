@@ -27,8 +27,10 @@ cd CheckerBoardR.shiny
 Install the R packages used by the application:
 
 ```bash
-R -q -e "install.packages(c('shiny', 'plotly', 'ggplot2', 'RColorBrewer', 'jsonlite', 'xml2', 'readxl'), repos='https://cloud.r-project.org/')"
+R -q -e "install.packages(c('shiny', 'plotly', 'ggplot2', 'RColorBrewer', 'jsonlite', 'xml2', 'readxl', 'svglite', 'htmltools'), repos='https://cloud.r-project.org/')"
 ```
+
+When compiling SVG support on Linux, install the development headers for Fontconfig, FreeType, HarfBuzz, FriBidi and libpng. On shared hosts you can place compatible graphics packages under `r-library/` in the application root. Only the administrator should have write access to this optional directory. Rebuild these packages when changing the R graphics engine.
 
 Start CheckerboardR from the repository root:
 
@@ -49,8 +51,8 @@ R -q -e "shiny::runApp('.', host='0.0.0.0', port=3838)"
 Docker installs the application and required R packages in an image based on `rocker/shiny`:
 
 ```bash
-docker build -t checkerboardr:2.1.5 .
-docker run --name checkerboardr --rm -p 3839:3838 checkerboardr:2.1.5
+docker build -t checkerboardr:2.2.0 .
+docker run --name checkerboardr --rm -p 3839:3838 checkerboardr:2.2.0
 ```
 
 Open <http://127.0.0.1:3839>.
@@ -58,7 +60,7 @@ Open <http://127.0.0.1:3839>.
 For a background container:
 
 ```bash
-docker run --name checkerboardr -d --restart unless-stopped -p 3839:3838 checkerboardr:2.1.5
+docker run --name checkerboardr -d --restart unless-stopped -p 3839:3838 checkerboardr:2.2.0
 ```
 
 Inspect its logs with:
@@ -116,13 +118,16 @@ Restart the MCP client and check that it lists both tools.
 - `calculate_synergy_from_csv` reads a local CSV, TSV or TAB matrix directly. Supply absolute input and output paths. Keep units consistent within each axis. The two axes may use different units.
 - `calculate_synergy_mcp` accepts a JSON or XML payload and an absolute output path.
 
-Both tools save PNG files. Choose `2d_ggplot` for heatmaps, `1d_curves` for single-agent curves, `2d_isobologram` for the endpoint view or `3d_base` for a static 3D surface. Use Shiny for interactive Plotly. See [MCP setup and LLM workflow](https://github.com/jwildenhain/CheckerBoardR.shiny/wiki/MCP-setup-and-LLM-workflow) for examples.
+Both tools support PNG plots, shared-scale SVG/PDF figures and offline HTML reports. See [comparison arguments and replay](README.md#mcp-comparison-exports). Keep `mcp_runner.R`, `Comparison.R`, `ReportPlots.R`, `AnalysisReport.R`, `SynergyCalculations.R` and `Make3DPlotFunctions.R` alongside the Python server. Install `svglite` for editable SVG and report generation. PDF requires R with Cairo support.
 
-Run both MCP checks from the repository root.
+For PNG plots, use the following engines. Choose `2d_ggplot` for heatmaps, `1d_curves` for single-agent curves, `2d_isobologram` for the endpoint view or `3d_base` for a static 3D surface. Use Shiny for interactive Plotly. See [MCP setup and LLM workflow](https://github.com/jwildenhain/CheckerBoardR.shiny/wiki/MCP-setup-and-LLM-workflow) for examples.
+
+Run the MCP checks from the repository root.
 
 ```bash
 python3 tests/mcp_integration_test.py
 python3 tests/mcp_units_test.py
+python3 tests/mcp_comparison_test.py
 ```
 
 ## 6. Test installation
@@ -149,6 +154,7 @@ CHECKERBOARDR_URL=http://127.0.0.1:3838 npm run test:ux:sample-downloads
 CHECKERBOARDR_URL=http://127.0.0.1:3838 npm run test:ux:matrix
 CHECKERBOARDR_URL=http://127.0.0.1:3838 npm run test:ux:capabilities
 CHECKERBOARDR_URL=http://127.0.0.1:3838 npm run test:ux:exports
+CHECKERBOARDR_URL=http://127.0.0.1:3838 npm run test:ux:comparison
 CHECKERBOARDR_URL=http://127.0.0.1:3838 npm run test:ux:plotly-loading
 CHECKERBOARDR_URL=http://127.0.0.1:3838 npm run test:seo
 ```

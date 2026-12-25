@@ -38,11 +38,14 @@ const base = process.env.CHECKERBOARDR_URL || "http://127.0.0.1:3867/";
     await checkCitation("aboutCitation");
     await tab("News");
     await page.getByRole("heading", {name:"Corrected Loewe scores and dose labels"}).waitFor();
+    await page.getByRole("heading", {name:"Model comparison, vector figures and reports"}).waitFor();
+    assert.equal(await page.getByText("illustrated report guide").getAttribute("href"),
+      "https://github.com/jwildenhain/CheckerBoardR.shiny/wiki/Comparison-and-reports");
     const notice = page.locator('a[href$="/wiki/News-and-FAQ"]:visible');
     assert.equal(await notice.getAttribute("href"), "https://github.com/jwildenhain/CheckerBoardR.shiny/wiki/News-and-FAQ");
     await tab("FAQ");
     const faq = await page.locator(".tab-pane.active").innerText();
-    for (const term of ["Loewe_limited", "Consensus", "1e-5uM", "calculate_synergy_from_csv",
+    for (const term of ["Opposite corner", "replicates and applied edits", "replay_report.R", "Loewe_limited", "Consensus", "1e-5uM", "calculate_synergy_from_csv",
       "isobologram", "Synergy score", "bootstrap interval", "<drug_combination>"]) {
       assert.ok(faq.includes(term), "FAQ is missing " + term);
     }

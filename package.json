@@ -1,10 +1,10 @@
 {
   "name": "checkerboardr-shiny-ux-tests",
   "private": true,
-  "version": "2.1.5",
+  "version": "2.2.0",
   "description": "Browser regression tests for the CheckerBoardR Shiny application",
   "scripts": {
-    "test:unit": "Rscript unit_test.R && Rscript tests/capability_unit_test.R && Rscript tests/scientific_regression.R",
+    "test:unit": "Rscript unit_test.R && Rscript tests/capability_unit_test.R && Rscript tests/scientific_regression.R && Rscript tests/comparison_test.R",
     "test:ux:sample-heatmaps": "node tests/playwright_sample_heatmap_ux.js",
     "test:ux:sample-downloads": "node tests/playwright_sample_downloads.js",
     "test:ux:matrix": "node tests/playwright_ux_matrix.js",
@@ -13,9 +13,10 @@
     "test:ux:plotly-loading": "node tests/playwright_plotly_loading.js",
     "test:ux:catalogue": "node tests/playwright_catalogue.js",
     "test:ux:analytics": "node tests/playwright_analytics.js",
+    "test:ux:comparison": "node tests/playwright_comparison.js",
     "test:ux:scientific": "node tests/playwright_scientific.js",
     "test:ux:upgrades": "node tests/playwright_upgrades_oq.js",
-    "test:mcp": "python3 tests/mcp_integration_test.py && python3 tests/mcp_units_test.py",
+    "test:mcp": "python3 tests/mcp_integration_test.py && python3 tests/mcp_units_test.py && python3 tests/mcp_comparison_test.py",
     "test:seo": "node tests/playwright_seo.js"
   },
   "devDependencies": {

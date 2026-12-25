@@ -174,6 +174,7 @@
   const growth = () => source() === "published" && $("#publishedEditor [data-kind=growth]");
   const current = () => ({data_source: source(), model: growth() ? "growth" : choice("synergyModel"),
     visualization: growth() ? choice("growthView") : choice("plotEngine")});
+  const comparisonView = () => ({data_source:source(),model:"multiple",visualization:"comparison"});
   let loadedId, edited = false, lastView, earlyPlot;
   function rendered(output) {
     // Shiny may send the plot before the asynchronously inserted editor.
@@ -182,7 +183,7 @@
       return;
     }
     if (!!growth() !== (output === "growthPlot")) return;
-    const view = current();
+    const view = output === "figurePreview" ? comparisonView() : current();
     if (output !== "growthPlot" && (output === "plotlyPlot") !== (view.visualization === "3d_plotly")) return;
     const key = JSON.stringify([view,loadedId]);
     if (lastView !== key) {
@@ -206,7 +207,7 @@
   }
   const reported = new Set();
   const failed = new Set();
-  const resultIds = ["ggplotPlot", "plotlyPlot", "growthPlot", "checkerboardStatsTable", "filetable"];
+  const resultIds = ["ggplotPlot", "plotlyPlot", "growthPlot", "figurePreview", "checkerboardStatsTable", "filetable"];
   doc.one("shiny:connected", () => {
     send("web_app_start");
     send("app_session_start");
@@ -228,7 +229,7 @@
     const name = e.target.dataset.value;
     if (!name) return;
     send("tab_view", {tab_name: name.toLowerCase().replace(/ /g,"_")});
-    if (name === "Data visualization" && source() === "sample" && !lastView) begin("sample", current());
+    if (["Data visualization","Compare models"].includes(name) && source() === "sample" && !lastView) begin("sample", current());
   });
   doc.on("change", "input,select,textarea", e => {
     const el = e.target;
@@ -270,9 +271,12 @@
       send("dataset_download", {...current(), output_format:"csv", download_type:edited ? "edited" : "original"});
       return;
     }
-    const format = {downloadPlotPDF:"pdf",downloadPlotSVG:"svg",downloadPlotEPS:"eps",downloadMatrixCSV:"csv"}[link.id];
-    if (!format || growth() || failed.has(format === "csv" ? "checkerboardStatsTable" : "ggplotPlot")) return;
-    send("web_result_download", {...current(),output_format:format});
+    const format = {downloadPlotPDF:"pdf",downloadPlotSVG:"svg",downloadPlotEPS:"eps",downloadMatrixCSV:"csv",
+      downloadFigureSVG:"svg",downloadFigurePDF:"pdf",downloadReport:"html"}[link.id];
+    const panels = /^download(Figure|Report)/.test(link.id);
+    if (!format || growth() || failed.has(panels ? "figurePreview" : format === "csv" ? "checkerboardStatsTable" : "ggplotPlot")) return;
+    const view = panels ? comparisonView() : current();
+    send("web_result_download", {...view,output_format:format});
     send("file_download", {control_name:link.id.toLowerCase(),file_extension:format,output_format:format});
   }, true);
   document.addEventListener("invalid", e => {
