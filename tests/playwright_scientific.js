@@ -26,10 +26,12 @@ const base = process.env.CHECKERBOARDR_URL || "http://127.0.0.1:3867/";
   const idle = () => page.waitForFunction(() => !document.documentElement.classList.contains("shiny-busy"));
   const plot = page.locator("#ggplotPlot img");
   const download = async id => {
-    const url = new URL(await page.locator("#" + id).getAttribute("href"), page.url());
-    const response = await page.request.get(url.href);
-    assert.ok(response.ok());
-    return response.text();
+    const [file] = await Promise.all([
+      page.waitForEvent("download"),
+      page.locator("#" + id).click(),
+    ]);
+    assert.equal(await file.failure(), null);
+    return fs.readFile(await file.path(), "utf8");
   };
   try {
     await page.goto(base);
