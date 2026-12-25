@@ -111,20 +111,18 @@ The MCP server uses stdio and does not need a listening network port. Register i
 }
 ```
 
-Restart the LLM client and confirm that it discovers `calculate_synergy_mcp`.
+Restart the MCP client and check that it lists both tools.
 
-The tool accepts JSON or XML payloads. To begin with CSV, allow the LLM client to read the CSV and ask it to convert the values to the CheckerboardR JSON schema without transposing or rounding them. Then state the required model and plot engine. Supported static MCP engines are:
+- `calculate_synergy_from_csv` reads a local CSV, TSV or TAB matrix directly. Supply absolute input and output paths. Keep units consistent within each axis. The two axes may use different units.
+- `calculate_synergy_mcp` accepts a JSON or XML payload and an absolute output path.
 
-- `2d_ggplot`
-- `1d_curves`
-- `3d_base`
+Both tools save PNG files. Choose `2d_ggplot` for heatmaps, `1d_curves` for single-agent curves, `2d_isobologram` for the endpoint view or `3d_base` for a static 3D surface. Use Shiny for interactive Plotly. See [MCP setup and LLM workflow](https://github.com/jwildenhain/CheckerBoardR.shiny/wiki/MCP-setup-and-LLM-workflow) for examples.
 
-Interactive Plotly is available in the Shiny web interface, not as a static MCP PNG renderer. The complete console workflow and example prompts are in the built-in Wiki's [MCP setup and LLM workflow](https://github.com/jwildenhain/CheckerBoardR.shiny/wiki/MCP-setup-and-LLM-workflow).
-
-Validate the MCP server:
+Run both MCP checks from the repository root.
 
 ```bash
 python3 tests/mcp_integration_test.py
+python3 tests/mcp_units_test.py
 ```
 
 ## 6. Test installation

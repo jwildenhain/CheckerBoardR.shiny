@@ -7,6 +7,21 @@
 library(shiny)
 library(plotly)
 
+chemgrid_citation <- function(id) {
+  doi <- "https://doi.org/10.1038/sdata.2016.95"
+  div(class = "methods-box", style = "margin: 16px 0;",
+      div(class = "methods-header",
+          strong("If you use CheckerBoardR in your research, please cite the ChemGRID paper."),
+          tags$span(class = "copy-wrap",
+                    tags$button(type = "button", class = "btn btn-default", command = "--copy",
+                                commandfor = id, "Copy citation"),
+                    tags$span(class = "copy-tip", role = "status"))),
+      p(id = id, style = "margin:0; overflow-wrap:anywhere;",
+        "Wildenhain J et al. Systematic chemical-genetic and chemical-chemical interaction datasets for prediction of compound synergism. ",
+        tags$em("Scientific Data"), " 3, 160095 (2016). ",
+        tags$a(href = doi, target = "_blank", rel = "noopener", doi)))
+}
+
 sample_download_choice <- function(description, output_id, filename) {
   tagList(
     description, " (",
@@ -637,6 +652,7 @@ shinyUI(fluidPage(
                    tags$a(href = "fici-calculator.html", "Instant FICI quick calculator"),
                    " · ",
                    tags$a(href = "checkerboard-synergy-guide.html", "Synergy interpretation guide")),
+                 chemgrid_citation("aboutCitation"),
                  h4("Key Features"),
                  tags$ul(
                    tags$li("Calculates the fractional inhibitory concentration index (FICI/ΣFIC) at a selectable inhibition endpoint, alongside HSA, Bliss, Loewe, ZIP, and consensus response-surface models."),
@@ -726,11 +742,29 @@ shinyUI(fluidPage(
                      )
                    ),
                    textOutput("methodsSnippet", container = tags$pre)
-                 )
+                 ),
+                 chemgrid_citation("resultsCitation")
         ),
         
         tabPanel("News",
                  h4("News & Release Notes"),
+                 h5("December 25, 2026"),
+                 h4("Corrected Loewe scores and dose labels"),
+                 p(strong("Recalculate earlier Loewe and Consensus results before reporting them. "),
+                   "The old solver could report synergy for an additive combination. The corrected solver uses the dose fractions of both agents. ",
+                   "In the matrix CSV, ", code("Loewe_limited"), " flags wells where a response boundary prevented an exact solution."),
+                 tags$ul(
+                   tags$li("Heatmaps now match each SEM and confidence interval to its dose pair. Inverting the display preserves signed scores."),
+                   tags$li("Isobolograms show the additivity line and shading only when both agents reach the selected endpoint alone."),
+                   tags$li("Pasted grids retain row doses, scientific notation is recognized, and MCP preserves the units on each CSV axis."),
+                   tags$li("Copy Methods Text names the selected matrix and summarizes its values on the fractional scale.")
+                 ),
+                 p(tags$a(href = "https://github.com/jwildenhain/CheckerBoardR.shiny/wiki/News-and-FAQ",
+                          "See the worked example and guidance for earlier reports")),
+                 h5("December 1, 2026"),
+                 p("Explore ", tags$a(href = "catalogue/index.html", "396 published checkerboards"),
+                   " from five studies. Search by drug or study, open a matrix, and edit a session copy. Restore published values at any time."),
+                 br(),
                  h5("November 2, 2026"),
                  p(HTML("<b>v2.1.5 FICI & Scientific References Release:</b><br>",
                         "• Added endpoint-based fractional inhibitory concentration index (FICI/ΣFIC) calculations and CSV/MCP reporting.<br>",
@@ -767,37 +801,60 @@ shinyUI(fluidPage(
         
         tabPanel("FAQ",
                  h4("Frequently Asked Questions"),
-                 h5("Q: What file formats are supported for loading data?"),
-                 p(HTML("A: The web tool accepts standard tab-separated values (<code>.tab</code>, <code>.tsv</code>), comma-separated values (<code>.csv</code>), as well as structured <b>JSON</b> and <b>XML</b> payloads pasted directly in the input area.")),
-                 br(),
-                 h5("Q: How do the JSON and XML schemas look, and how are they parsed?"),
-                 p(HTML("A: When pasted, the R backend automatically detects the start tags (<code>{</code> or <code>&lt;</code>), decodes the payload, and dynamically updates the visual selections (like synergy model, plotting engine, and orientation presets) to generate the graph automatically. Here are the schemas:")),
-                 
-                 h6("Structured JSON Schema Example (Paclitaxel + Carboplatin):"),
-                 pre("{\n  \"drug_a\": \"Paclitaxel\",\n  \"drug_b\": \"Carboplatin\",\n  \"concentrations_a\": [0.0, 0.25, 0.5, 1.0, 2.0, 4.0],\n  \"concentrations_b\": [0.0, 5.0, 10.0, 20.0, 40.0, 80.0],\n  \"data_type\": \"viability\",\n  \"matrix\": [\n    [1.00, 0.95, 0.90, 0.82, 0.70, 0.55],\n    [0.92, 0.88, 0.82, 0.73, 0.60, 0.42],\n    [0.85, 0.80, 0.72, 0.61, 0.48, 0.32],\n    [0.72, 0.65, 0.58, 0.45, 0.35, 0.20],\n    [0.55, 0.48, 0.40, 0.30, 0.22, 0.12],\n    [0.38, 0.30, 0.22, 0.15, 0.10, 0.05]\n  ],\n  \"settings\": {\n    \"synergy_model\": \"Bliss\",\n    \"plot_engine\": \"2d_ggplot\",\n    \"theme_preset\": \"Nature\",\n    \"orientation\": \"synergism\"\n  }\n}"),
-                 
-                 h6("Structured XML Schema Example (Fluconazole + Voriconazole):"),
-                 pre("&lt;drug_combination&gt;\n  &lt;drug_a name=\"Fluconazole\"&gt;\n    &lt;concentrations&gt;0,0.125,0.25,0.5,1.0,2.0&lt;/concentrations&gt;\n  &lt;/drug_a&gt;\n  &lt;drug_b name=\"Voriconazole\"&gt;\n    &lt;concentrations&gt;0,0.015,0.03,0.06,0.12,0.24&lt;/concentrations&gt;\n  &lt;/drug_b&gt;\n  &lt;data_representation&gt;viability&lt;/data_representation&gt;\n  &lt;matrix&gt;\n    &lt;row&gt;1.00,0.94,0.88,0.80,0.72,0.65&lt;/row&gt;\n    &lt;row&gt;0.95,0.89,0.82,0.75,0.68,0.60&lt;/row&gt;\n    &lt;row&gt;0.88,0.82,0.75,0.68,0.60,0.52&lt;/row&gt;\n    &lt;row&gt;0.78,0.72,0.65,0.58,0.50,0.42&lt;/row&gt;\n    &lt;row&gt;0.65,0.58,0.50,0.42,0.35,0.28&lt;/row&gt;\n    &lt;row&gt;0.50,0.42,0.35,0.28,0.20,0.12&lt;/row&gt;\n  &lt;/matrix&gt;\n  &lt;settings&gt;\n    &lt;synergy_model&gt;Loewe&lt;/synergy_model&gt;\n    &lt;plot_engine&gt;2d_ggplot&lt;/plot_engine&gt;\n    &lt;theme_preset&gt;Science&lt;/theme_preset&gt;\n    &lt;orientation&gt;synergism&lt;/orientation&gt;\n  &lt;/settings&gt;\n&lt;/drug_combination&gt;"),
-                 br(),
-                 h5("Q: What is the Model Context Protocol (MCP) server, and how do I configure it?"),
-                 p(HTML("A: CheckerBoardR.shiny includes an stdio-based Python MCP server (<code>checkerboardr_mcp_server.py</code>). ",
-                        "This lets AI assistants (like Claude, Cursor, or Antigravity) programmatically call the synergy calculation engine ",
-                        "and save rendered synergy graphs directly to your drive using R. Add the following to your MCP client config file:")),
-                 pre("{\n  \"mcpServers\": {\n    \"checkerboardr-mcp\": {\n      \"command\": \"python3\",\n      \"args\": [\n        \"/path/to/CheckerBoardR.shiny/checkerboardr_mcp_server.py\"\n      ]\n    }\n  }\n}"),
-                 br(),
-                 h5("Q: How should the standard delimited matrix rows and columns look?"),
-                 p(HTML("A: When using raw files, the file must include a header row containing the concentration levels for Drug A (e.g. <code>0uM, 0.25uM, 0.5uM</code>) ",
-                        "and the first column must represent the concentration levels for Drug B. The remaining cells must contain numeric raw cell viability values (such as cell density or OD) or inhibition fractions.")),
-                 br(),
-                 h5("Q: Example format of a standard delimited grid:"),
+                 h5("How should I cite CheckerBoardR?"),
+                 p("Please cite ", tags$a(href = "https://doi.org/10.1038/sdata.2016.95",
+                   "Wildenhain et al., Scientific Data 3, 160095 (2016)"),
+                   ". Use Copy citation on the About tab or below the methods paragraph. ",
+                   "If you use a published checkerboard, also cite the source study linked from its catalogue entry."),
+                 h5("Which earlier results should I check?"),
+                 p("Rerun Loewe and Consensus from the original matrix with the same settings. Recreate figures with replicate uncertainty or an inverted axis. ",
+                   "If your doses used scientific notation or you pasted a labelled grid, confirm both axes before rerunning any model. ",
+                   "For older MCP plots, compare the displayed units with the source file."),
+                 h5("What does Loewe_limited mean in my CSV?"),
+                 p("TRUE marks a dose pair where the solver reached a plateau or response boundary without an exact solution. ",
+                   "With replicates, one limited estimate is enough to set the flag. Inspect the single-agent curves before interpreting that well."),
+                 h5("Why is the dashed line missing from my isobologram?"),
+                 p("Each agent must reach the chosen inhibition endpoint alone. For example, a 90% contour can appear even if only the combination reaches 90%. ",
+                   "In that case the plot omits the additivity line and shading, and the minimum FICI is unavailable."),
+                 h5("Does inverting the plot change the score?"),
+                 p("No. Inversion reverses the heatmap colours or the 3D height axis. Read the signed values and legend. ",
+                   "The SEM and bootstrap interval stay with the same dose pair."),
+                 h5("Why does the copied methods paragraph change?"),
+                 p("The paragraph summarizes your selection under Matrix to visualize. Select Synergy score before copying if you want to report interaction scores. ",
+                   "The app averages the whole grid in fractional units. The catalogue reports Bliss in percentage points over wells containing both drugs."),
+                 h5("How do I load and edit a published matrix?"),
+                 p("Choose a pair in the ", tags$a(href = "catalogue/index.html", "published catalogue"),
+                   ", then select Open in CheckerBoardR. Expand Edit measurements and select Apply changes to recalculate. ",
+                   "Download current CSV saves your copy. Restore published values resets it."),
+                 h5("How do I paste a grid with dose labels?"),
+                 p("Choose Paste Data and the matching separator. Put Drug A doses across the top and Drug B doses down the left. ",
+                   "Leave the top-left cell blank or enter ", code("conc"), ". Include one zero dose on each axis. ",
+                   "Labels such as ", code("1e-5uM"), " and ", code("1e3nM"), " are accepted. Check the preview and select the correct data representation."),
+                 h6("Tab-separated example"),
                  pre("conc\t0uM\t.25uM\t.5uM\t1uM\t2uM\n0uM\t0.98\t0.95\t0.90\t0.85\t0.80\n.5uM\t0.92\t0.88\t0.82\t0.75\t0.70\n1uM\t0.85\t0.80\t0.72\t0.60\t0.55\n2uM\t0.75\t0.70\t0.60\t0.50\t0.42"),
                  br(),
-                 h5("Q: How do I build and run the Docker container locally?"),
-                 p(HTML("A: Run these standard shell commands inside the project root directory:<br>",
-                        "<pre><code>docker build -t checkerboardr .</code></pre>",
-                        "Then run the container:<br>",
-                        "<pre><code>docker run -d -p 3838:3838 --name checkerboardr-app checkerboardr</code></pre>",
-                        "Now, open <code>http://localhost:3838</code> in your browser to run the full application!"))
+                 h5("Which file formats can I use?"),
+                 p("Upload a CSV, TSV, TAB or text matrix, or paste a comma-, tab- or semicolon-separated grid. ",
+                   "For matched replicates, upload all files together with identical dose labels and dimensions."),
+                 h5("How do I use JSON or XML?"),
+                 p("Select Paste Data and paste the complete payload. CheckerBoardR reads the agent names, doses, measurements and settings."),
+                 h6("JSON example for Paclitaxel and Carboplatin"),
+                 pre("{\n  \"drug_a\": \"Paclitaxel\",\n  \"drug_b\": \"Carboplatin\",\n  \"concentrations_a\": [0.0, 0.25, 0.5, 1.0, 2.0, 4.0],\n  \"concentrations_b\": [0.0, 5.0, 10.0, 20.0, 40.0, 80.0],\n  \"data_type\": \"viability\",\n  \"matrix\": [\n    [1.00, 0.95, 0.90, 0.82, 0.70, 0.55],\n    [0.92, 0.88, 0.82, 0.73, 0.60, 0.42],\n    [0.85, 0.80, 0.72, 0.61, 0.48, 0.32],\n    [0.72, 0.65, 0.58, 0.45, 0.35, 0.20],\n    [0.55, 0.48, 0.40, 0.30, 0.22, 0.12],\n    [0.38, 0.30, 0.22, 0.15, 0.10, 0.05]\n  ],\n  \"settings\": {\n    \"synergy_model\": \"Bliss\",\n    \"plot_engine\": \"2d_ggplot\",\n    \"theme_preset\": \"Nature\",\n    \"orientation\": \"synergism\"\n  }\n}"),
+                 
+                 h6("XML example for Fluconazole and Voriconazole"),
+                 pre("<drug_combination>\n  <drug_a name=\"Fluconazole\">\n    <concentrations>0,0.125,0.25,0.5,1.0,2.0</concentrations>\n  </drug_a>\n  <drug_b name=\"Voriconazole\">\n    <concentrations>0,0.015,0.03,0.06,0.12,0.24</concentrations>\n  </drug_b>\n  <data_representation>viability</data_representation>\n  <matrix>\n    <row>1.00,0.94,0.88,0.80,0.72,0.65</row>\n    <row>0.95,0.89,0.82,0.75,0.68,0.60</row>\n    <row>0.88,0.82,0.75,0.68,0.60,0.52</row>\n    <row>0.78,0.72,0.65,0.58,0.50,0.42</row>\n    <row>0.65,0.58,0.50,0.42,0.35,0.28</row>\n    <row>0.50,0.42,0.35,0.28,0.20,0.12</row>\n  </matrix>\n  <settings>\n    <synergy_model>Loewe</synergy_model>\n    <plot_engine>2d_ggplot</plot_engine>\n    <theme_preset>Science</theme_preset>\n    <orientation>synergism</orientation>\n  </settings>\n</drug_combination>"),
+                 br(),
+                 h5("What is the Model Context Protocol (MCP) server, and how do I configure it?"),
+                 p("The local Python MCP server runs R and saves a PNG. Use ", code("calculate_synergy_from_csv"),
+                   " for CSV, TSV or TAB files and ", code("calculate_synergy_mcp"), " for JSON or XML. ",
+                   "The file importer preserves each axis unit. Use one unit per axis. ",
+                   tags$a(href = "https://github.com/jwildenhain/CheckerBoardR.shiny/wiki/MCP-setup-and-LLM-workflow", "MCP setup and examples")),
+                 pre("{\n  \"mcpServers\": {\n    \"checkerboardr-mcp\": {\n      \"command\": \"python3\",\n      \"args\": [\n        \"/path/to/CheckerBoardR.shiny/checkerboardr_mcp_server.py\"\n      ]\n    }\n  }\n}"),
+                 br(),
+                 h5("How do I build and run the Docker container locally?"),
+                 p("Run these commands in the project root and open ",
+                   tags$a(href = "http://localhost:3838", "localhost:3838"), " in your browser."),
+                 pre("docker build -t checkerboardr .\ndocker run -d -p 3838:3838 --name checkerboardr-app checkerboardr")
         ),
         
         id = "tabs1"

@@ -1,6 +1,26 @@
 cff-version: 1.2.0
 title: "CheckerBoardR: Multi-Model Drug Combination Synergy, Antagonism, and FICI Analysis Portal"
-message: "If you use CheckerBoardR in your research, please cite it using these metadata."
+message: "If you use CheckerBoardR in your research, please cite the ChemGRID paper by Wildenhain et al. (2016)."
+preferred-citation:
+  type: article
+  title: "Systematic chemical-genetic and chemical-chemical interaction datasets for prediction of compound synergism"
+  authors:
+    - {family-names: Wildenhain, given-names: Jan}
+    - {family-names: Spitzer, given-names: Michaela}
+    - {family-names: Dolma, given-names: Sonam}
+    - {family-names: Jarvik, given-names: Nick}
+    - {family-names: White, given-names: Rachel}
+    - {family-names: Roy, given-names: Marcia}
+    - {family-names: Griffiths, given-names: Emma}
+    - {family-names: Bellows, given-names: David S.}
+    - {family-names: Wright, given-names: Gerard D.}
+    - {family-names: Tyers, given-names: Mike}
+  journal: "Scientific Data"
+  volume: 3
+  start: 160095
+  year: 2016
+  doi: "10.1038/sdata.2016.95"
+  url: "https://www.nature.com/articles/sdata201695"
 type: software
 authors:
   - family-names: Wildenhain

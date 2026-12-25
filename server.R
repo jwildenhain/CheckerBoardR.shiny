@@ -705,7 +705,9 @@ shinyServer(function(input, output, session) {
     sprintf(
       paste0(
         "Drug combination effects between %s and %s were analyzed using CheckerBoardR v2.1.5 ",
-        "(https://checkerboardr.chemgrid.org/; https://github.com/jwildenhain/CheckerBoardR.shiny). ",
+        "(https://checkerboardr.chemgrid.org/, https://github.com/jwildenhain/CheckerBoardR.shiny). ",
+        "The associated ChemGRID resource is described by ",
+        "Wildenhain et al. (2016, https://doi.org/10.1038/sdata.2016.95). ",
         "%s The %s matrix was summarized on a fractional scale ",
         "across the full grid (mean %.3f, maximum %.3f, minimum %.3f). Baseline correction was %s.%s %s%s"
       ),

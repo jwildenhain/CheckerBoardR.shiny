@@ -5,6 +5,12 @@ CheckerBoardR.shiny analyzes drug combinations and performs checkerboard synergy
 
 Online Portal: https://checkerboardr.chemgrid.org/
 
+**If you use CheckerBoardR in your research, please cite the ChemGRID paper.**
+
+Wildenhain J et al. [Systematic chemical-genetic and chemical-chemical interaction datasets for prediction of compound synergism](https://doi.org/10.1038/sdata.2016.95). *Scientific Data* **3**, 160095 (2016).
+
+For a published checkerboard, also cite the original study linked from its catalogue entry.
+
 Instant FICI Quick Calculator: https://checkerboardr.chemgrid.org/fici-calculator.html
 
 Published Checkerboards Catalogue (396 matrices): https://checkerboardr.chemgrid.org/catalogue/index.html
@@ -15,6 +21,8 @@ TyersChem2 development deployment: http://checkerboardr.198.58.117.28.nip.io/
 ![CheckerBoardR 2D Bliss Synergy Heatmap](www/checkerboardr-synergy-heatmap.png)
 
 ## Interpreting the corrected calculations
+
+See the [December 25 correction notice and FAQ](https://github.com/jwildenhain/CheckerBoardR.shiny/wiki/News-and-FAQ) for a worked example and a checklist for earlier reports.
 
 The Loewe reference solves the dose-fraction equation using the fitted or interpolated single-agent curves. The solver bounds inhibition between −0.2 and 1. A plateau or response boundary can prevent an exact solution. The matrix export marks these estimates in `Loewe_limited`, including wells limited in any replicate. Recalculate earlier Loewe and Consensus results before using them in a report.
 

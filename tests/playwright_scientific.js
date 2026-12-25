@@ -5,7 +5,20 @@ const base = process.env.CHECKERBOARDR_URL || "http://127.0.0.1:3867/";
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROME_PATH || undefined });
-  const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
+  const page = await browser.newPage({ viewport: { width: 1400, height: 1000 },
+    permissions: ["clipboard-read", "clipboard-write"] });
+  const doi = "https://doi.org/10.1038/sdata.2016.95";
+  const checkCitation = async id => {
+    const reference = page.locator("#" + id);
+    await reference.waitFor({ state: "visible" });
+    assert.equal(await reference.locator("a").getAttribute("href"), doi);
+    const text = await reference.innerText();
+    assert.match(text, /Wildenhain J et al.*Scientific Data 3, 160095 \(2016\)/);
+    const button = page.locator('button[commandfor="' + id + '"]');
+    await button.click();
+    await page.locator('button[commandfor="' + id + '"][data-copied]').waitFor();
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), text.trim());
+  };
   page.setDefaultTimeout(60000);
   const select = (id, value) => page.locator("#" + id).evaluate((el, val) => el.selectize.setValue(val), value);
   const tab = name => page.locator('a[data-value="' + name + '"]').click();
@@ -20,6 +33,18 @@ const base = process.env.CHECKERBOARDR_URL || "http://127.0.0.1:3867/";
   };
   try {
     await page.goto(base);
+    await checkCitation("aboutCitation");
+    await tab("News");
+    await page.getByRole("heading", {name:"Corrected Loewe scores and dose labels"}).waitFor();
+    const notice = page.locator('a[href$="/wiki/News-and-FAQ"]:visible');
+    assert.equal(await notice.getAttribute("href"), "https://github.com/jwildenhain/CheckerBoardR.shiny/wiki/News-and-FAQ");
+    await tab("FAQ");
+    const faq = await page.locator(".tab-pane.active").innerText();
+    for (const term of ["Loewe_limited", "Consensus", "1e-5uM", "calculate_synergy_from_csv",
+      "isobologram", "Synergy score", "bootstrap interval", "<drug_combination>"]) {
+      assert.ok(faq.includes(term), "FAQ is missing " + term);
+    }
+    console.log("PASS: News, correction notice link and FAQ");
     await tab("Data upload");
     await page.locator("#filetable table").waitFor();
     await page.locator('input[name=dataInput][value="3"]').check();
@@ -34,6 +59,9 @@ const base = process.env.CHECKERBOARDR_URL || "http://127.0.0.1:3867/";
     await tab("Data visualization");
     await plot.waitFor();
     await methods("Bliss Score");
+    await methods(doi);
+    await checkCitation("resultsCitation");
+    console.log("PASS: ChemGRID citation, both clipboard buttons and methods DOI");
     await idle();
     const tiny = await download("downloadMatrixCSV");
     assert.ok(tiny.includes("1e-05nM") && tiny.includes("1e3nM"));
