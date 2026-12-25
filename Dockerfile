@@ -1,7 +1,7 @@
 # Use the official rocker shiny image
 FROM rocker/shiny:latest
 
-# System dependencies for xml2, plotly, Cairo PDF/EPS/SVG exports, and health checks
+# System dependencies for xml2, plotly, Cairo PDF/EPS/SVG exports, health checks, and zombie reaping
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     libcairo2-dev \
@@ -9,6 +9,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libssl-dev \
     libxml2-dev \
     libxt-dev \
+    tini \
     && rm -rf /var/lib/apt/lists/*
 
 # Install required R packages (use image default binary repo when available)
@@ -28,6 +29,9 @@ EXPOSE 3838
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD curl -fsS http://127.0.0.1:3838/ >/dev/null || exit 1
+
+# Use tini as PID 1 so periodic healthcheck subprocesses are reaped cleanly
+ENTRYPOINT ["/usr/bin/tini", "--"]
 
 # Run the Shiny server
 CMD ["/usr/bin/shiny-server"]

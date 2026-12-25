@@ -10,10 +10,26 @@ source("SynergyCalculations.R")
 source("Make3DPlotFunctions.R")
 source("PublishedExamples.R", local = TRUE)
 
-# Sanitize errors shown in the browser. Full un-sanitized traces are still written
-# to the app log under /var/log/shiny-server/, which is where debugging should read
-# them from; sending them to the client leaks paths and internals to every visitor.
-options(shiny.sanitize.errors = TRUE)
+# Sanitize errors shown in the browser and bound upload/resource limits server-side.
+# Full un-sanitized traces are still written to /var/log/shiny-server/.
+options(shiny.sanitize.errors = TRUE, shiny.maxRequestSize = 5 * 1024^2)
+
+MAX_MATRIX_DIM <- 50L
+MAX_REPLICATE_FILES <- 25L
+MAX_PASTE_BYTES <- 512 * 1024L
+
+clamp_num <- function(value, lo, hi, default) {
+  v <- suppressWarnings(as.numeric(value))
+  if (length(v) != 1 || !is.finite(v)) return(default)
+  min(max(v, lo), hi)
+}
+
+safe_read_xml_text <- function(raw_text) {
+  if (grepl("<!\\s*(DOCTYPE|ENTITY)", raw_text, ignore.case = TRUE, perl = TRUE)) {
+    stop("XML DTD and entity declarations are not permitted.")
+  }
+  xml2::read_xml(raw_text, options = c("NOBLANKS", "NONET"))
+}
 
 SAMPLE_FILES <- c(
   "1" = "testData3.tab",
@@ -91,6 +107,10 @@ shinyServer(function(input, output, session) {
   uploadedMatrices <- reactive({
     in_files <- input$upload
     if (is.null(in_files) || nrow(in_files) == 0) return(NULL)
+    shiny::validate(shiny::need(
+      nrow(in_files) <= MAX_REPLICATE_FILES,
+      sprintf("At most %d replicate files may be uploaded at once.", MAX_REPLICATE_FILES)
+    ))
     separator <- switch(input$fileSepDF, '1' = ",", '2' = "\t", '3' = ";")
     matrices <- lapply(in_files$datapath, function(path) {
       parsed <- if (isTRUE(input$fileHeader)) {
@@ -189,6 +209,10 @@ shinyServer(function(input, output, session) {
     } else {
       # Pasted Text Data
       if (is.null(input$myData) || input$myData == "") return(NULL)
+      shiny::validate(shiny::need(
+        nchar(input$myData, type = "bytes") <= MAX_PASTE_BYTES,
+        "Pasted payload exceeds the 512 KB safety limit."
+      ))
       
       raw_txt <- trimws(input$myData)
       
@@ -216,7 +240,7 @@ shinyServer(function(input, output, session) {
       } else if (startsWith(raw_txt, "<")) {
         # 2. XML Payload parsing
         library(xml2)
-        xml_doc <- read_xml(raw_txt)
+        xml_doc <- safe_read_xml_text(raw_txt)
         
         # Drug A
         drug_a_node <- xml_find_first(xml_doc, "//drug_a")
@@ -315,7 +339,7 @@ shinyServer(function(input, output, session) {
         }
       } else if (startsWith(raw_text, "<")) {
         xml_labels <- tryCatch({
-          document <- xml2::read_xml(raw_text)
+          document <- safe_read_xml_text(raw_text)
           list(a = xml2::xml_attr(xml2::xml_find_first(document, "//drug_a"), "name"),
                b = xml2::xml_attr(xml2::xml_find_first(document, "//drug_b"), "name"),
                derived = TRUE)
@@ -362,7 +386,7 @@ shinyServer(function(input, output, session) {
       if (startsWith(raw_text, "{") || startsWith(raw_text, "[")) {
         declared <- tryCatch(jsonlite::fromJSON(raw_text)$data_type, error = function(e) NULL)
       } else if (startsWith(raw_text, "<")) {
-        declared <- tryCatch(xml2::xml_text(xml2::xml_find_first(xml2::read_xml(raw_text), "//data_representation")),
+        declared <- tryCatch(xml2::xml_text(xml2::xml_find_first(safe_read_xml_text(raw_text), "//data_representation")),
                              error = function(e) NULL)
       }
     } else if (input$dataInput == 1 && input$sampleData == 4) {
@@ -382,22 +406,26 @@ shinyServer(function(input, output, session) {
     
     shiny::validate(
       shiny::need(nrow(df) >= 2 && ncol(df) >= 2, "A checkerboard requires at least two rows and columns."),
-      shiny::need(identical(input$dataInput, "4") || (input$ctrlRow <= nrow(df) && input$ctrlCol <= ncol(df)), "Control coordinates are outside the matrix.")
+      shiny::need(nrow(df) <= MAX_MATRIX_DIM && ncol(df) <= MAX_MATRIX_DIM,
+                  sprintf("Matrix dimensions exceed the %dx%d safety limit.", MAX_MATRIX_DIM, MAX_MATRIX_DIM)),
+      shiny::need(identical(input$dataInput, "4") || (input$ctrlRow >= 1 && input$ctrlCol >= 1 && input$ctrlRow <= nrow(df) && input$ctrlCol <= ncol(df)), "Control coordinates are outside the matrix.")
     )
     withProgress(message = "Evaluating synergy models...", value = 0.3, {
       setProgress(message = "Executing calculations...", value = 0.6)
+      safe_fici_pct <- clamp_num(input$ficiEndpoint, 1, 100, 90)
+      safe_boot_iters <- as.integer(round(clamp_num(input$bootstrapIterations, 20, 5000, 200)))
       common_args <- list(
         data_type = effectiveDataType(),
         use_fit = isTRUE(input$useFit),
-        control_row = if (!identical(input$dataInput, "4") && effectiveDataType() == "viability") input$ctrlRow else 1,
-        control_col = if (!identical(input$dataInput, "4") && effectiveDataType() == "viability") input$ctrlCol else 1,
-        baseline_method = if (is.null(input$baselineMethod)) "none" else input$baselineMethod,
-        fici_endpoint = if (is.null(input$ficiEndpoint)) 0.9 else input$ficiEndpoint / 100
+        control_row = if (!identical(input$dataInput, "4") && effectiveDataType() == "viability") as.integer(input$ctrlRow) else 1L,
+        control_col = if (!identical(input$dataInput, "4") && effectiveDataType() == "viability") as.integer(input$ctrlCol) else 1L,
+        baseline_method = if (is.null(input$baselineMethod) || !(input$baselineMethod %in% c("none", "negative", "all"))) "none" else input$baselineMethod,
+        fici_endpoint = safe_fici_pct / 100
       )
       res <- if (length(matrices) > 1) {
         do.call(calculate_replicate_synergy, c(list(
           matrices = matrices,
-          iterations = if (is.null(input$bootstrapIterations)) 200 else input$bootstrapIterations
+          iterations = safe_boot_iters
         ), common_args))
       } else {
         do.call(calculate_synergy, c(list(xx = df), common_args))
@@ -689,8 +717,8 @@ shinyServer(function(input, output, session) {
       res <- synergyResults()
       if (is.null(res)) return(NULL)
       
-      w <- if (isTRUE(input$plotSize)) input$myWidth / 72 else 750 / 72
-      h <- if (isTRUE(input$plotSize)) input$myHeight / 72 else 550 / 72
+      w <- if (isTRUE(input$plotSize)) clamp_num(input$myWidth, 200, 2400, 750) / 72 else 750 / 72
+      h <- if (isTRUE(input$plotSize)) clamp_num(input$myHeight, 200, 2400, 550) / 72 else 550 / 72
       
       grDevices::cairo_ps(file, onefile = FALSE, width = w, height = h)
       if (input$plotEngine == "2d_ggplot") {
@@ -724,8 +752,8 @@ shinyServer(function(input, output, session) {
       res <- synergyResults()
       if (is.null(res)) return(NULL)
       
-      w <- if (isTRUE(input$plotSize)) input$myWidth / 72 else 750 / 72
-      h <- if (isTRUE(input$plotSize)) input$myHeight / 72 else 550 / 72
+      w <- if (isTRUE(input$plotSize)) clamp_num(input$myWidth, 200, 2400, 750) / 72 else 750 / 72
+      h <- if (isTRUE(input$plotSize)) clamp_num(input$myHeight, 200, 2400, 550) / 72 else 550 / 72
       
       grDevices::cairo_pdf(file, onefile = TRUE, width = w, height = h)
       if (input$plotEngine == "2d_ggplot") {
@@ -759,8 +787,8 @@ shinyServer(function(input, output, session) {
       res <- synergyResults()
       if (is.null(res)) return(NULL)
       
-      w <- if (isTRUE(input$plotSize)) input$myWidth / 72 else 750 / 72
-      h <- if (isTRUE(input$plotSize)) input$myHeight / 72 else 550 / 72
+      w <- if (isTRUE(input$plotSize)) clamp_num(input$myWidth, 200, 2400, 750) / 72 else 750 / 72
+      h <- if (isTRUE(input$plotSize)) clamp_num(input$myHeight, 200, 2400, 550) / 72 else 550 / 72
       
       svg(file, width = w, height = h)
       if (input$plotEngine == "2d_ggplot") {

@@ -93,10 +93,11 @@ with tempfile.TemporaryDirectory(prefix="checkerboardr-mcp-") as directory:
                 },
             },
         },
+        tool_call(10, "xml", '<!DOCTYPE foo [<!ENTITY xxe "boom">]><drug_combination/>', str(output_dir / "xxe.png")),
     ])
 
     assert completed.returncode == 0, completed.stderr
-    assert len(responses) == 9, responses
+    assert len(responses) == 10, responses
     assert responses[0]["result"]["serverInfo"]["version"] == "2.1.5"
     assert responses[1]["result"]["tools"][0]["name"] == "calculate_synergy_mcp"
     assert responses[1]["result"]["tools"][1]["name"] == "calculate_synergy_from_csv"
@@ -113,9 +114,12 @@ with tempfile.TemporaryDirectory(prefix="checkerboardr-mcp-") as directory:
     assert responses[7]["result"]["isError"] is False
     assert "FICI Endpoint: 0.8" in responses[7]["result"]["content"][0]["text"]
     assert responses[8]["result"]["isError"] is False
+    assert responses[9]["result"]["isError"] is True
+    assert "DTD" in responses[9]["result"]["content"][0]["text"]
     assert_png(json_png)
     assert_png(xml_png)
     assert_png(csv_3d_png)
     assert_png(iso_png)
     assert not (output_dir / "invalid.png").exists()
-    print("PASS: MCP initialize, discovery, JSON, XML, CSV 3D/isobologram, validation, and PNG output")
+    assert not (output_dir / "xxe.png").exists()
+    print("PASS: MCP initialize, discovery, JSON, XML, CSV 3D/isobologram, DTD/XXE rejection, validation, and PNG output")

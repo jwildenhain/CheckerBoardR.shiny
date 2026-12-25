@@ -376,18 +376,60 @@
         linkError(el, invalid);
       };
 
+      function setCallBadge(cls, text) {
+        const badge = document.createElement("span");
+        badge.className = `badge ${cls}`;
+        badge.textContent = text;
+        outCall.replaceChildren(badge);
+      }
+
       function addRow(ca = "", cb = "") {
         const tr = document.createElement("tr");
         const idx = tbody.children.length + 1;
-        tr.innerHTML = `
-          <td>Well ${idx}</td>
-          <td><input type="number" step="any" min="0" inputmode="decimal" class="conc-a" aria-label="Drug A concentration well ${idx}" value="${ca}"></td>
-          <td><input type="number" step="any" min="0" inputmode="decimal" class="conc-b" aria-label="Drug B concentration well ${idx}" value="${cb}"></td>
-          <td class="fic-a">—</td>
-          <td class="fic-b">—</td>
-          <td class="fic-sum">—</td>
-          <td><button type="button" class="btn-danger remove-row" aria-label="Remove well ${idx}">Remove</button></td>
-        `;
+        const tdLabel = document.createElement("td");
+        tdLabel.textContent = `Well ${idx}`;
+
+        const mkNumCell = (cls, aria, val) => {
+          const td = document.createElement("td");
+          const inp = document.createElement("input");
+          inp.type = "number";
+          inp.step = "any";
+          inp.min = "0";
+          inp.inputMode = "decimal";
+          inp.className = cls;
+          inp.setAttribute("aria-label", aria);
+          inp.value = String(val);
+          td.append(inp);
+          return td;
+        };
+
+        const tdFicA = document.createElement("td");
+        tdFicA.className = "fic-a";
+        tdFicA.textContent = "—";
+        const tdFicB = document.createElement("td");
+        tdFicB.className = "fic-b";
+        tdFicB.textContent = "—";
+        const tdSum = document.createElement("td");
+        tdSum.className = "fic-sum";
+        tdSum.textContent = "—";
+
+        const tdAct = document.createElement("td");
+        const rmBtn = document.createElement("button");
+        rmBtn.type = "button";
+        rmBtn.className = "btn-danger remove-row";
+        rmBtn.setAttribute("aria-label", `Remove well ${idx}`);
+        rmBtn.textContent = "Remove";
+        tdAct.append(rmBtn);
+
+        tr.append(
+          tdLabel,
+          mkNumCell("conc-a", `Drug A concentration well ${idx}`, ca),
+          mkNumCell("conc-b", `Drug B concentration well ${idx}`, cb),
+          tdFicA,
+          tdFicB,
+          tdSum,
+          tdAct
+        );
         tbody.append(tr);
       }
 
@@ -440,7 +482,7 @@
 
         if (!best) {
           outFici.textContent = "—";
-          outCall.innerHTML = '<span class="badge badge-indiff">Enter valid MICs &amp; well doses</span>';
+          setCallBadge("badge-indiff", "Enter valid MICs & well doses");
           outFoldA.textContent = "—";
           outFoldB.textContent = "—";
           outSummary.textContent = "Enter positive single-agent MICs and at least one combination well to calculate minimum FICI.";
@@ -452,7 +494,7 @@
         const foldB = best.cb > 0 ? `${(micB / best.cb).toFixed(2)}×` : "∞";
 
         outFici.textContent = best.sum.toFixed(3);
-        outCall.innerHTML = `<span class="badge ${call.cls}">${call.label}</span>`;
+        setCallBadge(call.cls, call.label);
         outFoldA.textContent = foldA;
         outFoldB.textContent = foldB;
         outSummary.textContent =
@@ -470,7 +512,7 @@
         micAInput.value = p.micA;
         drugBInput.value = p.b;
         micBInput.value = p.micB;
-        tbody.innerHTML = "";
+        tbody.replaceChildren();
         p.wells.forEach(([ca, cb]) => addRow(ca, cb));
         [micAInput, micBInput].forEach(syncFieldValidity);
         compute();

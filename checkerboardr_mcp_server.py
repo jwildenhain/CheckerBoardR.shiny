@@ -13,7 +13,14 @@ def log(msg):
     sys.stderr.write(f"LOG: {msg}\n")
     sys.stderr.flush()
 
+MAX_PAYLOAD_BYTES = 2 * 1024 * 1024
+MAX_MATRIX_DIM = 64
+
 def parse_xml_payload(xml_str):
+    if len(xml_str.encode("utf-8")) > MAX_PAYLOAD_BYTES:
+        raise ValueError("XML payload exceeds 2 MB limit")
+    if re.search(r"<!\s*(DOCTYPE|ENTITY)", xml_str, re.IGNORECASE):
+        raise ValueError("XML DTD and entity declarations are not permitted")
     root = ET.fromstring(xml_str)
     
     # Drug A
@@ -74,6 +81,8 @@ def parse_delimited_file(input_path, drug_a=None, drug_b=None, data_type="viabil
         raise ValueError("input_path must be a non-empty absolute path to a CSV/TSV/TAB file")
     if not os.path.isfile(input_path):
         raise ValueError(f"input_path does not exist: {input_path}")
+    if os.path.getsize(input_path) > MAX_PAYLOAD_BYTES:
+        raise ValueError("Input file exceeds 2 MB safety limit")
     with open(input_path, "r", encoding="utf-8-sig", newline="") as fh:
         sample = fh.read(4096)
         fh.seek(0)
@@ -107,8 +116,8 @@ def parse_delimited_file(input_path, drug_a=None, drug_b=None, data_type="viabil
     }
 
 def execute_synergy_R(params, output_path):
-    drug_a = params.get("drug_a", "Drug A")
-    drug_b = params.get("drug_b", "Drug B")
+    drug_a = str(params.get("drug_a", "Drug A")).replace("\r", " ").replace("\n", " ").strip()[:120] or "Drug A"
+    drug_b = str(params.get("drug_b", "Drug B")).replace("\r", " ").replace("\n", " ").strip()[:120] or "Drug B"
     conc_a = params.get("concentrations_a", [])
     conc_b = params.get("concentrations_b", [])
     matrix = params.get("matrix", [])
@@ -156,6 +165,8 @@ def execute_synergy_R(params, output_path):
         raise ValueError("phi must be between -90 and 90 degrees")
     if len(conc_a) < 2 or len(conc_b) < 2 or len(matrix) != len(conc_b) or any(len(row) != len(conc_a) for row in matrix):
         raise ValueError("Matrix dimensions must match concentration vectors")
+    if len(conc_a) > MAX_MATRIX_DIM or len(conc_b) > MAX_MATRIX_DIM:
+        raise ValueError(f"Matrix dimensions exceed {MAX_MATRIX_DIM}x{MAX_MATRIX_DIM} safety limit")
     numeric_values = conc_a + conc_b + [value for row in matrix for value in row]
     if any(isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) for value in numeric_values):
         raise ValueError("Concentrations and matrix values must be numeric")
@@ -391,6 +402,8 @@ def main():
                                 raise ValueError("data_format must be 'json' or 'xml'")
                             if not isinstance(data_content, str) or not data_content.strip():
                                 raise ValueError("data_content must be a non-empty string")
+                            if len(data_content.encode("utf-8")) > MAX_PAYLOAD_BYTES:
+                                raise ValueError("data_content exceeds 2 MB safety limit")
                             if data_format == "json":
                                 parsed_data = json.loads(data_content)
                             else:
