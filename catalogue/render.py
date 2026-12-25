@@ -2,6 +2,7 @@
 import csv
 from html import escape
 import json
+from math import fsum
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
@@ -10,6 +11,14 @@ OUT = ROOT / "www/catalogue"
 BASE = "https://checkerboardr.chemgrid.org/catalogue/"
 OG_IMAGE = "https://checkerboardr.chemgrid.org/checkerboardr-synergy-heatmap.png"
 RECORDS = json.loads((OUT / "records.json").read_text())
+SMOOTHNESS = (
+    "For each row and column, take the absolute difference between the first and last measurement. "
+    "Sum these differences, divide by the sum of all absolute steps between adjacent wells, and multiply by 100. "
+    "This uses the measured grid before clipping or fitting, including the single-agent axes. "
+    "A steep but consistently rising or falling line contributes no penalty. A completely flat grid scores 100 by convention. "
+    "The score uses dose order, not dose spacing. Compare similar grids within a study. Small fluctuations on a nearly flat "
+    "surface, genuine biological responses and measurement noise can all lower the score. It cannot diagnose pipetting errors."
+)
 METHOD = (
     "Catalogue Bliss is observed inhibition minus the independent expectation A + B − A×B, "
     "averaged over wells with both drugs present, in percentage points. A and B are the measured single-agent "
@@ -42,7 +51,7 @@ def page(filename, title, description, body, structured_data=None):
 <meta property="og:description" content="{escape(description, quote=True)}">
 <meta property="og:url" content="{canonical}"><meta property="og:image" content="{OG_IMAGE}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css">{ld}</head>
+<link rel="stylesheet" href="style.css?v=2">{ld}</head>
 <body><header><nav aria-label="Primary">{link("../", "CheckerBoardR")}<span>/</span>{link("index.html", "Published checkerboards")}<span>/</span>{link("../fici-calculator.html", "FICI calculator")}</nav></header>
 <main>{body}</main><footer>{link("index.html", "Catalogue")} · {link("../", "CheckerBoardR analysis")} · {link("../fici-calculator.html", "Instant FICI calculator")} · {link("../checkerboard-synergy-guide.html", "Synergy guide")}</footer></body></html>''',
         encoding="utf-8",
@@ -171,14 +180,15 @@ def bliss_svg(r, doses_a, doses_b, bliss):
     return "".join(parts)
 
 
-def matrix(r, doses_a, doses_b, vals, inh):
+def matrix(r, doses_a, doses_b, vals, inh, highlight):
     header = "".join(f'<th scope="col">{escape(v)}</th>' for v in doses_a)
     lines = []
-    for dose_b, row_vals, row_inh in zip(doses_b, vals, inh):
+    for i, (dose_b, row_vals, row_inh) in enumerate(zip(doses_b, vals, inh)):
         cells = []
-        for v, h_val in zip(row_vals, row_inh):
+        for j, (v, h_val) in enumerate(zip(row_vals, row_inh)):
             alpha = 0.06 + 0.43 * max(0.0, min(1.0, h_val))
-            cells.append(f'<td style="background:rgba(0,139,133,{alpha:.3f})" title="{escape(str(v))}">{fnum(v)}</td>')
+            mark = ' id="largest-reversal" aria-describedby="reversal-note"' if highlight == (i, j) else ""
+            cells.append(f'<td{mark} style="background:rgba(0,139,133,{alpha:.3f})" title="{escape(str(v))}">{fnum(v)}</td>')
         lines.append(f'<tr><th scope="row">{escape(dose_b)}</th>{"".join(cells)}</tr>')
     cap_id = "measured-plate-caption"
     return (
@@ -186,6 +196,27 @@ def matrix(r, doses_a, doses_b, vals, inh):
         f'<table class="plate"><caption id="{cap_id}">{escape(r["endpoint"])} · {escape(r["b"])} down, {escape(r["a"])} across ({escape(r["unit"])})</caption>'
         f'<thead><tr><th scope="col">Dose</th>{header}</tr></thead><tbody>{"".join(lines)}</tbody></table></div>'
     )
+
+
+def surface_smoothness(values):
+    """Return the percentage of total variation retained end to end, and the
+    largest excursion beyond both neighbours in the original assay units."""
+    changes, steps = [], []
+    peak, well, direction = 0.0, None, None
+    for axis, lines in (("row", values), ("column", zip(*values))):
+        for line_number, line in enumerate(lines):
+            changes.append(abs(line[-1] - line[0]))
+            steps.extend(abs(b - a) for a, b in zip(line, line[1:]))
+            for k in range(1, len(line) - 1):
+                a, b, c = line[k-1:k+2]
+                low, high = sorted((a, c))
+                excursion = b - min(high, max(low, b))
+                if abs(excursion) > abs(peak):
+                    peak, direction = excursion, axis
+                    well = (line_number, k) if axis == "row" else (k, line_number)
+    total = fsum(steps)
+    score = min(100.0, 100 * fsum(changes) / total) if total else 100.0
+    return score, well, peak, direction
 
 
 def details(r):
@@ -209,7 +240,16 @@ def details(r):
     unit = escape(r["unit"])
     doses_a, doses_b, vals, inh, bliss = _load_matrix_data(r)
     svg_html = bliss_svg(r, doses_a, doses_b, bliss)
-    table_html = matrix(r, doses_a, doses_b, vals, inh)
+    surface, well, peak, direction = surface_smoothness(vals)
+    table_html = matrix(r, doses_a, doses_b, vals, inh, well)
+    note = "No measured well reverses direction between its two neighbours."
+    if well is not None:
+        i, j = well
+        size = abs(peak) * 100 / vals[0][0] if r["kind"] == "viability" else abs(peak)
+        note = (f'The outlined well at {a} {escape(doses_a[j])} {unit} and {b} {escape(doses_b[i])} {unit} '
+                f'has the largest local {"spike" if peak > 0 else "dip"} in the measured response. '
+                f'It lies {size:.3g} percentage points {"above" if peak > 0 else "below"} the range of its two '
+                f'immediate {direction} neighbours' + (" after normalization to the untreated control." if r["kind"] == "viability" else "."))
 
     dataset_ld = {
         "@context": "https://schema.org",
@@ -244,10 +284,14 @@ def details(r):
 <p class="lede">{escape(r["abstract"])}</p>
 <div class="actions">{link("../?example=" + r["id"], "Open in CheckerBoardR", "button")} {link("matrices/" + r["id"] + ".csv", "Download matrix CSV")}</div>
 <h2>Interaction across doses</h2>{paper_result}
+<p><b>Surface smoothness {surface:.2f} / 100</b> · Higher scores mean fewer or smaller reversals in the measured response. <a href="#measured">Inspect the wells</a></p>
 <p><b>Catalogue Bliss · {escape(r["label"])}</b> ({r["score"]:+.1f} percentage points). Across the tested combinations, the lowest deviation was {low:+.1f} points at {fnum(xl)} {unit} {a} and {fnum(yl)} {unit} {b}. The highest was {high:+.1f} points at {fnum(xh)} {unit} {a} and {fnum(yh)} {unit} {b}.</p>
 {svg_html}
 <details><summary>How the catalogue scores a matrix</summary><p>{escape(METHOD)}</p></details>
-<h2>Measured response</h2>{table_html}<p class="muted">Darker cells indicate greater inhibition. Values are shown to six significant digits. The CSV retains the extracted precision.</p>
+<h2 id="measured">Measured response</h2>
+<p id="reversal-note">{note}</p>
+{table_html}<p class="muted">Darker cells indicate greater inhibition. Values are shown to six significant digits. The CSV retains the extracted precision.</p>
+<details><summary>How surface smoothness is calculated</summary><p>{escape(SMOOTHNESS)}</p></details>
 <h2>Source and extraction</h2><p>{escape(r["method"])}</p><p>{escape(author)}. {link("https://doi.org/" + doi, paper)}.{secondary}</p>
 <p>{link(r["source"], "Source data file")} · {escape(r["location"])}</p><details><summary>Source file SHA-256</summary><code>{r["sha256"]}</code></details>'''
     page(r["id"] + ".html", title, r["abstract"], body, structured_data=dataset_ld)
@@ -258,15 +302,32 @@ def select(key, label, values):
     return f'<label>{label}<select id="{key}"><option value="">All</option>{options}</select></label>'
 
 
+def sortable_header(key, label, numeric=False):
+    kind = ' data-type="number"' if numeric else ""
+    return (f'<th scope="col"><button type="button" data-sort="{key}"{kind}>'
+            f'{escape(label)}<span aria-hidden="true"></span></button></th>')
+
+
 def catalogue():
+    headers = "".join([
+        sortable_header("pair", "Drug pair"),
+        sortable_header("study", "Study"),
+        sortable_header("model", "Model system"),
+        sortable_header("paper", "Published call"),
+        sortable_header("mean", "Mean Bliss (pp)", True),
+        sortable_header("surface", "Surface smoothness", True),
+    ])
     rows = []
     for r in sorted(RECORDS, key=lambda v: (v["a"].casefold(), v["b"].casefold(), v["model"])):
         paper = r["paper_call"] or ""
         author = r["paper"][0]
+        surface, _, _, _ = surface_smoothness(_load_matrix_data(r)[2])
         rows.append(
             f'''<tr data-study="{escape(author)}" data-bliss="{escape(r['label'])}" data-paper="{paper}">
-<td>{link(r["id"] + ".html", r["a"] + " × " + r["b"])}<small>{escape(author)}</small></td><td>{escape(r["model"])}</td>
-<td>{escape(paper) or '—'}</td><td>{r["score"]:+.1f}<small>{escape(r["label"])}</small></td></tr>'''
+<td>{link(r["id"] + ".html", r["a"] + " × " + r["b"])}</td><td>{escape(author)}</td><td>{escape(r["model"])}</td>
+<td data-value="{escape(paper)}">{escape(paper) or '—'}</td>
+<td class="score" data-value="{r["score"]}">{r["score"]:+.1f}<small>{escape(r["label"])}</small></td>
+<td class="score smoothness" data-value="{surface}">{surface:.2f}<span aria-hidden="true" style="--score:{surface:.2f}%"></span></td></tr>'''
         )
     featured = []
     for a, b in [("Latrunculin B", "Tacrolimus"), ("Rapamycin", "Tacrolimus")]:
@@ -289,11 +350,14 @@ def catalogue():
 <p class="examples">From the same yeast study &nbsp; {" &nbsp; / &nbsp; ".join(featured)}</p>
 <search aria-label="Search and filter published checkerboards"><section class="filters"><label>Search <input type="search" id="search" placeholder="Drug, cell line or author" autocorrect="off" autocapitalize="none" spellcheck="false"></label>
 {select("study", "Study", studies)}{select("paper", "Published call", ["Synergy", "Antagonism", "Independent"])}{select("bliss", "Catalogue Bliss", ["Synergy", "Antagonism", "Within ±10 points"])}</section></search>
-<p id="count" aria-live="polite">{len(RECORDS)} matrices</p><div class="scroll table-wrapper" tabindex="0" role="region" aria-label="Published checkerboards table"><table class="results"><thead><tr><th>Drug pair and study</th><th>Model system</th><th>Published call</th><th>Mean Bliss (pp)</th></tr></thead>
+<p class="score-note"><b>Surface smoothness (0–100)</b> measures how consistently responses rise or fall along each row and column. Sort low to high to inspect spikes and dips. The score alone cannot identify pipetting errors. <b>Mean Bliss</b> measures interaction in percentage points (pp).</p>
+<details class="score-method"><summary>How to read the smoothness score</summary><p>{escape(SMOOTHNESS)}</p></details>
+<div class="sort-info"><strong id="count" aria-live="polite">{len(RECORDS)} matrices</strong><span>Select a column heading to sort. Select it again to reverse.</span></div>
+<div class="scroll table-wrapper" tabindex="0" role="region" aria-label="Published checkerboards table"><table class="results"><thead><tr>{headers}</tr></thead>
 <tbody>{"".join(rows)}</tbody></table></div>
 <details><summary>Coverage and interpretation</summary><p>Coverage includes all 175 distinct-drug yeast experiments from Cokol’s supplement, the 210 DECREASE matrices, seven ES1 grids from the BRAID release, and two examples each from the Mathews Griner and O’Neil screens supplied by SynergyFinder. Each row represents one drug pair in one model system.</p>
 <p>Published calls were transcribed for the unambiguous pairs in Cokol Figure 3A. A dash means a paper-level call has not been assigned here. Numerical Bliss scores are catalogue reanalyses. {escape(METHOD)}</p></details>
-<script src="search.js" defer></script>'''
+<script src="search.js?v=2" defer></script>'''
     page(
         "index.html",
         "Published drug combination checkerboards",

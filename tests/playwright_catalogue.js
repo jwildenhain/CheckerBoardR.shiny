@@ -8,10 +8,51 @@ const base = process.env.CHECKERBOARDR_URL || "http://127.0.0.1:3867/";
     page.setDefaultTimeout(75000);
     await page.goto(new URL("catalogue/index.html",base).href);
     assert.equal(await page.locator(".results tbody tr").count(),396);
+    const headers = page.locator(".results thead button");
+    assert.equal(await headers.count(),6);
+    const checkOrder = async (column, dir) => {
+      assert.equal(await page.locator("th[aria-sort]").count(), 1);
+      assert.equal(await page.locator(".results th").nth(column).getAttribute("aria-sort"),dir);
+      const cells = await page.locator(".results tbody tr:visible").evaluateAll((rows, i) =>
+        rows.map(row => row.cells[i].dataset.value ?? row.cells[i].textContent.trim()), column);
+      assert.ok(cells.length > 1);
+      const collator = new Intl.Collator("en", {numeric:true, sensitivity:"base"});
+      const sign = dir === "ascending" ? 1 : -1;
+      for (let i = 1; i < cells.length; i++) {
+        const [a,b] = [cells[i-1],cells[i]];
+        if (!b) continue;
+        assert.ok(a, "Missing calls should be last");
+        assert.ok(sign * (column >= 4 ? Number(a) - Number(b) : collator.compare(a,b)) <= 0,
+          "Wrong order for column " + column);
+      }
+    };
+    await checkOrder(0,"ascending");
+    for (let i = 0; i < 6; i++) {
+      const button = headers.nth(i);
+      const highFirst = i === 0 || i >= 4;
+      await button.click();
+      await checkOrder(i,highFirst ? "descending" : "ascending");
+      await button.press("Enter");
+      await checkOrder(i,highFirst ? "ascending" : "descending");
+    }
+    await page.locator("#study").selectOption({label:"Cokol et al. (2011)"});
+    await page.reload();
+    assert.equal(await page.locator(".results tbody tr:visible").count(),175);
+    await checkOrder(5,"ascending");
+    await page.locator("#study").selectOption("");
+    await page.setViewportSize({width:390,height:844});
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await headers.nth(5).click();
+    await checkOrder(5,"descending");
+    await page.setViewportSize({width:1280,height:900});
+    console.log("PASS: six columns, numeric and text directions, keyboard, saved filter and sort, mobile");
     await page.locator("#search").fill("tacrolimus rapamycin");
     await page.locator("#paper").selectOption("Antagonism");
     assert.equal(await page.locator(".results tr:visible td:first-child a").count(),1);
+    const smoothness = await page.locator(".results tr:visible td.smoothness").innerText();
     await page.locator(".results tr:visible td:first-child a").click();
+    await page.getByText("Surface smoothness " + smoothness + " / 100", {exact:true}).waitFor();
+    assert.equal(await page.locator("#largest-reversal").count(),1);
     await page.getByText("Published interaction", {exact:true}).waitFor();
     const source = await page.getByRole("link",{name:"Download matrix CSV"}).getAttribute("href");
     const csv = await page.request.get(new URL(source,page.url()).href);

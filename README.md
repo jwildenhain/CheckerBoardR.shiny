@@ -36,6 +36,10 @@ The [production catalogue](https://checkerboardr.chemgrid.org/catalogue/index.ht
 
 The catalogue averages Bliss deviations over the wells where both drugs are present and displays the result in percentage points. The Shiny summary also reports a whole-grid mean on the fraction scale. Published classifications retain the original authors’ reference model.
 
+Select any column heading to sort. Select it again to reverse the order. The [lowest smoothness scores](https://checkerboardr.chemgrid.org/catalogue/index.html?sort=surface&dir=asc) are a starting point for reviewing uneven responses. Each record highlights the largest local spike or dip in the measured grid.
+
+**Surface smoothness** is a descriptive score from 0 to 100. Across every row and column of the original measurements, divide the sum of absolute end-to-end changes by the sum of absolute adjacent changes and multiply by 100. A monotone grid scores 100 regardless of steepness. A completely flat grid also scores 100 by convention. Real biological responses or noise on a nearly flat surface can lower the score. Compare similar grids and check the source measurements before inferring a pipetting problem.
+
 To reproduce the checked-in pages, run these from the application root with Python 3.9+, NumPy, openpyxl and Rscript installed. The extractor verifies source-file hashes before processing.
 
 ```sh
