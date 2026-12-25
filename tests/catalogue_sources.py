@@ -136,8 +136,10 @@ def chemgrid():
         else:
             assert x == [f"C{i}" for i in range(1,9)] and y == [f"R{i}" for i in range(1,9)]
         scores.append(surface_smoothness(z)[0])
+        if len(scores) > 20:
+            assert scores[-1] >= 75 and abs(surface_smoothness(z)[2]) <= .15 * np.ptp(z)
     assert not records and scores == sorted(scores, reverse=True)
-    print("PASS: 20 ChemGRID plates, original order, dose evidence and ranking")
+    print("PASS: 26 ChemGRID plates, original order, dose evidence and ranking")
 
 
 if __name__ == "__main__":
@@ -145,7 +147,7 @@ if __name__ == "__main__":
     files = {name: cache / ("cbr-" + name) for name in SOURCES}
     for key, path in files.items():
         assert hashlib.sha256(path.read_bytes()).hexdigest() == SOURCES[key][1]
-    assert Counter(r["study"] for r in RECORDS) == dict(cokol=175, ianevski=210, oneil=2, mathews=2, stewart=7, wildenhain=20)
+    assert Counter(r["study"] for r in RECORDS) == dict(cokol=175, ianevski=210, oneil=2, mathews=2, stewart=7, wildenhain=26)
     chemgrid()
     coordinate_records(files)
     cokol(files, cache)

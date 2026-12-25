@@ -1,7 +1,7 @@
 # Cross-check the extraction mathematics independently with the production R engine.
 source("SynergyCalculations.R")
 entries <- jsonlite::fromJSON("www/catalogue/records.json", simplifyVector = FALSE)
-stopifnot(length(entries) == 416L)
+stopifnot(length(entries) == 422L)
 index <- xml2::read_html("www/catalogue/index.html")
 rows <- xml2::xml_find_all(index, "//table[@class='results']/tbody/tr")
 ids <- sub("\\.html$", "", xml2::xml_attr(xml2::xml_find_first(rows, "./td[1]/a"), "href"))

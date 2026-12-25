@@ -16,6 +16,7 @@ published_example <- function(input, output, session) {
     id <- parseQueryString(session$clientData$url_search)$example
     if (is.null(id)) return()
     if (length(id) != 1 || !id %in% names(catalogue_records)) {
+      session$sendCustomMessage("catalogue-action", "unknown")
       showNotification("Unknown published example. Choose one from the catalogue.", duration = NULL)
       return()
     }
@@ -63,7 +64,9 @@ published_example <- function(input, output, session) {
       tags$tr(tags$th(scope = "row", rownames(df)[i]), cells)
     })
     tagList(
-      h4(paste(entry$a, "×", entry$b, "·", entry$model)),
+      h4(paste(entry$a, "×", entry$b, "·", entry$model),
+         `data-dataset` = entry$id, `data-study` = entry$study, `data-kind` = entry$kind,
+         `data-pair` = paste(entry$a, "×", entry$b)),
       p(entry$endpoint, " · ", tags$a(href = paste0("catalogue/", entry$id, ".html"), "Study and source data")),
       if (growth_only()) p(entry$axes, " Interaction scores are unavailable for this plate."),
       tags$details(id = "published-editor",
@@ -86,15 +89,18 @@ published_example <- function(input, output, session) {
     df <- original()
     if (!is.numeric(values) || length(values) != nrow(df) * ncol(df) ||
         any(!is.finite(values)) || (record()$kind == "viability" && values[1] <= 0)) {
+      session$sendCustomMessage("catalogue-action", "invalid")
       showNotification("Enter a finite number in every well and a positive viability control.", type = "error")
       return()
     }
     df[] <- as.data.frame(matrix(values, nrow = nrow(df), byrow = TRUE))
     edits(df)
+    session$sendCustomMessage("catalogue-action", "applied")
   })
   observeEvent(input$resetPublished, {
     # Force a re-render even when the user has only unsubmitted edits.
     edits(NULL)
+    session$sendCustomMessage("catalogue-action", "restored")
     session$sendCustomMessage("published-reset", list())
   })
   output$downloadPublished <- downloadHandler(

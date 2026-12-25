@@ -224,13 +224,13 @@ def ewing(files):
 
 
 def chemgrid(files):
-    """Release only the 20 selected growth matrices. S9 is a pair register, not a plate map."""
+    """Release only the 26 selected growth matrices. S9 is a pair register, not a plate map."""
     source = ROOT / "catalogue/chemgrid.json"
-    assert hashlib.sha256(source.read_bytes()).hexdigest() == "5e0709eeddf68d5e84b2173332b45ad56527e57631f0fdc6ec56f574c154b4a9"
+    assert hashlib.sha256(source.read_bytes()).hexdigest() == "d7383b95a3f8bf89b7def267808aecf275d2082d130a44e575c8c54f2f12ca2d"
     selection = json.loads(source.read_text())
     sheet = openpyxl.load_workbook(files["wildenhain.xlsx"], read_only=True, data_only=True)
     table = list(sheet["All checkerboards performed"].values)
-    assert len(selection) == len({frozenset((d["a"], d["b"])) for d in selection}) == 20
+    assert len(selection) == len({frozenset((d["a"], d["b"])) for d in selection}) == 26
     for rank, d in enumerate(selection, 1):
         a, b, hours = d["a"], d["b"], d["time"]
         row = table[d["s9_row"] - 1]
@@ -252,6 +252,9 @@ def chemgrid(files):
         elif ident in {"DRM_0384", "DRM_0386", "DRM_0391"}:
             axes = (f"The archive filename identifies {b} on columns (X) and {a} on rows (Y). "
                     "Dose direction and concentrations are unverified. R and C identify original rows and columns.")
+        elif ident in {"DRM_0192", "DRM_0012"}:
+            axes = (f"The archive filename identifies {a} on columns (X) and {b} on rows (Y). "
+                    "Dose direction and concentrations are unverified. R and C identify original rows and columns.")
         elif ident == "DRM_0290":
             axes = "The filename marks both compounds as X. Compound assignment, direction and concentrations are unresolved."
         elif ident == "DRM_0117":
@@ -267,14 +270,17 @@ def chemgrid(files):
             strain = "strain unconfirmed"
         model = f"S. cerevisiae · {strain} · {hours} h"
         context = (f"This {hours}-hour yeast screen measured growth across 64 combinations of {a} and {b}. "
-                   f"It ranks {rank} of 20 by surface smoothness among the selected distinct ChemGRID pairs.")
-        detail = (f"ChemGRID archive {ident}, {d['date']}. The growth readings come from the authors’ archive. "
+                   f"It ranks {rank} of {len(selection)} by surface smoothness among the selected distinct ChemGRID pairs.")
+        date = d["date"]
+        detail = (f"ChemGRID archive {ident}, {date}. The growth readings come from the authors’ archive. "
                   f"Supplementary Table S9 lists the pair at {row[5]} h.")
         if row[5] != hours:
             detail += f" This {hours} h time point is an additional archive measurement."
+        if ident == "DRM_0217":
+            detail += " The date is from S9."
         if ident == "DRM_0052":
             detail += " The time comes from the verification register and S9."
-        if ident in {"DRM_0384","DRM_0386","DRM_0391","DRM_0045","DRM_0052"}:
+        if ident in {"DRM_0384","DRM_0386","DRM_0391","DRM_0045","DRM_0052","DRM_0042","DRM_0012"}:
             detail += " The archive filename and S9 differ in day/month order. The archive date is shown."
         records[slug] = dict(id=slug, study="wildenhain", paper=PAPERS["wildenhain"],
             a=a, b=b, model=model, unit="", kind="growth", rows=8, cols=8, axes=axes,
@@ -306,5 +312,5 @@ if __name__ == "__main__":
     ewing(files)
     assert len(records)==396
     chemgrid(files)
-    assert len(records)==416
+    assert len(records)==422
     (OUT/"records.json").write_text(json.dumps(list(records.values()),ensure_ascii=False,indent=1)+"\n")

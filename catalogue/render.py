@@ -40,6 +40,7 @@ def jsonld_tag(obj):
 def page(filename, title, description, body, structured_data=None):
     canonical = BASE + filename
     ld = jsonld_tag(structured_data) if structured_data else ""
+    search = '<script defer src="search.js?v=4"></script>' if filename == "index.html" else ""
     (OUT / filename).write_text(
         f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -51,6 +52,7 @@ def page(filename, title, description, body, structured_data=None):
 <meta property="og:description" content="{escape(description, quote=True)}">
 <meta property="og:url" content="{canonical}"><meta property="og:image" content="{OG_IMAGE}">
 <meta name="twitter:card" content="summary_large_image">
+{search}<script defer src="../checkerboard-analytics.js?v=1"></script>
 <link rel="stylesheet" href="style.css?v=2">{ld}</head>
 <body><header><nav aria-label="Primary">{link("../", "CheckerBoardR")}<span>/</span>{link("index.html", "Published checkerboards")}<span>/</span>{link("../fici-calculator.html", "FICI calculator")}</nav></header>
 <main>{body}</main><footer>{link("index.html", "Catalogue")} · {link("../", "CheckerBoardR analysis")} · {link("../fici-calculator.html", "Instant FICI calculator")} · {link("../checkerboard-synergy-guide.html", "Synergy guide")}</footer></body></html>''',
@@ -243,7 +245,7 @@ def growth_page(r):
 <p>{link(r["source"], "ChemGRID Supplementary Table S9")} · {escape(r["location"])}</p>
 <p>Wildenhain et al. (2015). {link("https://doi.org/" + doi, paper)}.</p>
 <p>Related data descriptor · {link("https://doi.org/10.1038/sdata.2016.95", "Wildenhain et al., Scientific Data (2016)")}.</p>
-<p>{link("index.html?search=chemgrid&sort=surface&dir=desc", "Browse the 20 ChemGRID pairs by smoothness")}</p>'''
+<p>{link("index.html?search=chemgrid&sort=surface&dir=desc", "Browse the 26 ChemGRID pairs by smoothness")}</p>'''
     page(r["id"] + ".html", title, r["abstract"], body, structured_data={
         "@context": "https://schema.org", "@type": "Dataset", "name": title,
         "description": r["abstract"] + " " + r["axes"], "identifier": r["archive_id"],
@@ -362,13 +364,13 @@ def catalogue():
         mean = "" if r["score"] is None else r["score"]
         display = "—" if r["score"] is None else f'{mean:+.1f}'
         rows.append(
-            f'''<tr data-study="{escape(author)}" data-bliss="{escape(r['label'])}" data-paper="{paper}">
+            f'''<tr data-study-id="{r['study']}" data-study="{escape(author)}" data-bliss="{escape(r['label'])}" data-paper="{paper}">
 <td>{link(r["id"] + ".html", r["a"] + " × " + r["b"])}</td><td>{escape(author)}</td><td>{escape(r["model"])}</td>
 <td data-value="{escape(paper)}">{escape(paper) or '—'}</td>
 <td class="score" data-value="{mean}">{display}<small>{escape(r["label"])}</small></td>
 <td class="score smoothness" data-value="{surface}">{surface:.2f}<span aria-hidden="true" style="--score:{surface:.2f}%"></span></td></tr>'''
         )
-    featured = [link("index.html?search=chemgrid&sort=surface&dir=desc", "Top 20 ChemGRID growth grids")]
+    featured = [link("index.html?search=chemgrid&sort=surface&dir=desc", "26 ChemGRID growth grids")]
     for a, b in [("Latrunculin B", "Tacrolimus"), ("Rapamycin", "Tacrolimus")]:
         r = next(r for r in RECORDS if r["a"] == a and r["b"] == b)
         featured.append(link(r["id"] + ".html", f'{r["paper_call"]} · {a} × {b}'))
@@ -378,14 +380,14 @@ def catalogue():
         "@context": "https://schema.org",
         "@type": "DataCatalog",
         "name": "CheckerBoardR Published Drug Combination Checkerboards",
-        "description": f"Searchable catalogue of {len(RECORDS)} measured drug combination checkerboard dose-response matrices including 20 ChemGRID archive grids.",
+        "description": f"Searchable catalogue of {len(RECORDS)} measured drug combination checkerboard dose-response matrices including 26 ChemGRID archive grids.",
         "url": BASE + "index.html",
         "isAccessibleForFree": True,
         "publisher": {"@type": "Organization", "name": "ChemGrid", "url": "https://chemgrid.org/"},
     }
 
     body = f'''<p class="eyebrow">CheckerBoardR research catalogue</p><h1>Published checkerboards</h1>
-<p class="lede">Explore {len(RECORDS)} measured dose-response matrices including 20 growth grids from the ChemGRID archive. Inspect the measurements, read the source study or open an editable copy in CheckerBoardR.</p>
+<p class="lede">Explore {len(RECORDS)} measured dose-response matrices including 26 growth grids from the ChemGRID archive. Inspect the measurements, read the source study or open an editable copy in CheckerBoardR.</p>
 <p class="examples">Featured &nbsp; {" &nbsp; / &nbsp; ".join(featured)}</p>
 <search aria-label="Search and filter published checkerboards"><section class="filters"><label>Search <input type="search" id="search" placeholder="Drug, cell line or author" autocorrect="off" autocapitalize="none" spellcheck="false"></label>
 {select("study", "Study", studies)}{select("paper", "Published call", ["Synergy", "Antagonism", "Independent"])}{select("bliss", "Catalogue Bliss", ["Synergy", "Antagonism", "Within ±10 points", "Growth only"])}</section></search>
@@ -394,13 +396,13 @@ def catalogue():
 <div class="sort-info"><strong id="count" aria-live="polite">{len(RECORDS)} matrices</strong><span>Select a column heading to sort. Select it again to reverse.</span></div>
 <div class="scroll table-wrapper" tabindex="0" role="region" aria-label="Published checkerboards table"><table class="results"><thead><tr>{headers}</tr></thead>
 <tbody>{"".join(rows)}</tbody></table></div>
-<details><summary>Coverage and interpretation</summary><p>The 20 ChemGRID pairs are selected by smoothness, one time point per pair. They retain the original well order. The other 396 grids include all 175 distinct-drug yeast experiments from Cokol’s supplement, the 210 DECREASE matrices, seven ES1 grids from the BRAID release, and two examples each from the Mathews Griner and O’Neil screens supplied by SynergyFinder. Each row represents one drug pair in one model system.</p>
+<details><summary>Coverage and interpretation</summary><p>The 26 ChemGRID pairs include the 20 smoothest distinct pairs and six further pairs scoring ≥75 with no local reversal above 15% of the grid range. Each pair is represented by one time point. They retain the original well order. The other 396 grids include all 175 distinct-drug yeast experiments from Cokol’s supplement, the 210 DECREASE matrices, seven ES1 grids from the BRAID release, and two examples each from the Mathews Griner and O’Neil screens supplied by SynergyFinder. Each row represents one drug pair in one model system.</p>
 <p>Published calls were transcribed for the unambiguous pairs in Cokol Figure 3A. A dash means a paper-level call has not been assigned here. Numerical Bliss scores are catalogue reanalyses. {escape(METHOD)}</p></details>
-<script src="search.js?v=2" defer></script>'''
+'''
     page(
         "index.html",
         "Published drug combination checkerboards",
-        "Search 416 measured drug combination grids by drug, study, model system or interaction, view Bliss heatmaps, and open them in CheckerBoardR.",
+        "Search 422 measured drug combination grids by drug, study, model system or interaction, view Bliss heatmaps, and open them in CheckerBoardR.",
         body,
         structured_data=catalog_ld,
     )

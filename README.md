@@ -13,7 +13,7 @@ For a published checkerboard, also cite the original study linked from its catal
 
 Instant FICI Quick Calculator: https://checkerboardr.chemgrid.org/fici-calculator.html
 
-Published Checkerboards Catalogue (416 matrices): https://checkerboardr.chemgrid.org/catalogue/index.html
+Published Checkerboards Catalogue (422 matrices): https://checkerboardr.chemgrid.org/catalogue/index.html
 
 TyersChem2 development deployment: http://checkerboardr.198.58.117.28.nip.io/
 
@@ -32,9 +32,9 @@ For pasted CSV, TSV or semicolon-separated data, include column doses in the fir
 
 ## Published checkerboards
 
-The [production catalogue](https://checkerboardr.chemgrid.org/catalogue/index.html) contains 416 dose-response matrices including 20 original ChemGRID growth grids. Search by compound, cell line, author, published interaction, or recalculated Bliss result. Each page links the original paper and source data, describes the assay and extraction, and offers a CSV and a preloaded CheckerBoardR visualization. **Edit measurements** changes a session copy and recalculates the plots.
+The [production catalogue](https://checkerboardr.chemgrid.org/catalogue/index.html) contains 422 dose-response matrices including 26 original ChemGRID growth grids. Search by compound, cell line, author, published interaction, or recalculated Bliss result. Each page links the original paper and source data, describes the assay and extraction, and offers a CSV and a preloaded CheckerBoardR visualization. **Edit measurements** changes a session copy and recalculates the plots.
 
-The [20 ChemGRID pairs](https://checkerboardr.chemgrid.org/catalogue/index.html?search=chemgrid&sort=surface&dir=desc) are the highest smoothness per distinct pair from 335 distinct archived 8 × 8 growth grids. The selected wells in `catalogue/chemgrid.json` are in original plate order. The linked Supplementary Table S9 identifies pairs and time points. It does not supply per-well doses. The two BTB07186 recordings are additional 24 h readings of pairs listed at 18 h. Two parthenolide workbooks establish both concentration series but have conflicting compound labels. Three salinomycin files identify the row and column compounds without specifying concentrations. CheckerBoardR displays the original growth data and disables interaction models for incomplete maps.
+The [26 ChemGRID pairs](https://checkerboardr.chemgrid.org/catalogue/index.html?search=chemgrid&sort=surface&dir=desc) come from 335 distinct archived 8 × 8 growth grids. The first 20 were ranked by best smoothness per pair. Six further pairs scored at least 75 with no local reversal larger than 15% of the measured range. This is a descriptive selection rule. The selected wells in `catalogue/chemgrid.json` are in original plate order. The linked Supplementary Table S9 identifies pairs and time points. It does not supply per-well doses. The two BTB07186 recordings are additional 24 h readings of pairs listed at 18 h. Two parthenolide workbooks establish both concentration series but have conflicting compound labels. Five filenames identify the row and column compounds without specifying concentrations. CheckerBoardR displays the original growth data and disables interaction models for incomplete maps.
 
 Cokol files list the second compound as the fastest-changing dose. The extractor transposes each raw block to put the first compound on columns, as verified against the labelled time courses in Supplementary Figure 1. Run `python3 tests/catalogue_sources.py /tmp/checkerboardr-sources` after extraction to repeat the coordinate audit with Poppler installed.
 
@@ -51,6 +51,25 @@ python3 catalogue/extract.py /tmp/checkerboardr-sources
 python3 catalogue/render.py
 Rscript tests/catalogue_data.R
 ```
+
+## Website analytics
+
+CheckerBoardR loads [one site-specific tracker](www/checkerboard-analytics.js) on the Shiny app, catalogue, dataset pages, guide and FICI calculator. It replaces the generic Shiny listener on this host. It preserves the CheckerBoardR and central ChemGRID GA4 destinations and the shared weekly event names. Filter the shared property by hostname `checkerboardr.chemgrid.org` and interface `web`. The MCP gateway is separate.
+
+| Question | Events and fields |
+| --- | --- |
+| Which pages and pairs attract attention? | `page_view`, `dataset_view`, `paper_open`, `source_open`, `guide_view` |
+| How do visitors browse? | `catalogue_search` with `public_term` and `result_count`, `catalogue_filter` with `filter_name` and `filter_value`, `catalogue_sort` with `sort_column` and `sort_direction` |
+| Which pairs are used? | Follow `dataset_select` → `dataset_view` → `dataset_launch` → `dataset_open` → `dataset_edit`, `dataset_reset` or `dataset_download`. Segment by `dataset_id`, `study`, `drug_pair` and `download_type`. Direct app links can skip the catalogue. |
+| Which outputs are used? | `model_select`, `matrix_select`, `visualization_select`, `visualization_view`. Compare `model`, `visualization`, `matrix_type` and `data_source`. |
+| Are calculations working? | `analysis_start`, `web_analysis_complete`, `analysis_failed`, `analysis_abandoned`, `output_error`. Segment by `analysis_type` and `reason`. |
+| Is FICI used? | `fici_view`, `fici_preset`, `fici_well_add`, `fici_well_remove`, `fici_endpoint_change` and analysis events for `fici`. Initial example values do not count. |
+
+A Shiny connection or the first calculator action counts as a `web_app_start`. A qualifying plot after a sample, published grid, edit, upload or paste and a valid user-driven FICI calculation can each count as a completion. Model or view changes alone do not count again. When comparing with earlier weeks, the old generic tracker counted only upload and paste results. Result export clicks use `web_result_download` and the `output_format` parameter. Input matrices have separate download events. A click does not establish file receipt. Abandonment is a best-effort signal when pending work is superseded, the source changes, the session disconnects or the page exits. Use GA4 session funnels for visits that end before an analysis starts.
+
+Free searches stay in the browser history entry. Only exact public catalogue names are shareable search terms. The tracker omits input data, upload names, custom labels, raw queries, result values and error text. Use event counts for actions and distinct users for audience size. To break down custom parameters in GA4 Explorations, register the needed event-scoped dimensions in each property and `result_count` as a numeric custom metric if absent.
+
+Run `npm run test:ux:analytics` against local Shiny on port 3867 or set `CHECKERBOARDR_URL`. The test intercepts Google requests. It checks the event queue and scientific data independently of GA report processing.
 
 ## Documentation
 

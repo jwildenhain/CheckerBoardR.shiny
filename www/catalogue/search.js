@@ -7,19 +7,28 @@ const entries = [...body.rows].map((row, index) => ({
   row, index, text: normalize(row.textContent),
   values: [...row.cells].map(cell => cell.dataset.value ?? cell.textContent.trim()),
 }));
+// Keep arbitrary searches local to this history entry. Only exact names from
+// the public registry belong in shareable links. Read legacy ?search= links too.
 const params = new URLSearchParams(location.search);
+const publicNames = new Set(["chemgrid", ...entries.flatMap(({row}) => [
+  row.dataset.studyId, ...row.cells[0].textContent.trim().toLowerCase().split(" × ")
+])]);
+const replaceCatalogueState = history.replaceState.bind(history);
+const initialText = params.get("search") ?? params.get("term") ?? history.state?.catalogueText ?? "";
 const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 let active;
 let direction;
 
 function saveState() {
   const query = new URLSearchParams();
-  for (const control of fields) if (control.value) query.set(control.id, control.value);
+  const text = fields[0].value;
+  if (publicNames.has(text.toLowerCase())) query.set("term", text.toLowerCase());
+  for (const control of fields.slice(1)) if (control.value) query.set(control.id, control.value);
   if (active) {
     query.set("sort", active.dataset.sort);
     query.set("dir", direction);
   }
-  history.replaceState(null, "", location.pathname + (query.size ? "?" + query : "") + location.hash);
+  replaceCatalogueState({catalogueText: text}, "", location.pathname + (query.size ? "?" + query : "") + location.hash);
 }
 
 function filter() {
@@ -59,7 +68,7 @@ function sortBy(button, dir) {
 }
 
 for (const field of fields) {
-  field.value = params.get(field.id) || "";
+  field.value = field.id === "search" ? initialText : params.get(field.id) || "";
   field.addEventListener("input", () => {
     filter();
     saveState();
@@ -79,3 +88,5 @@ if (buttons.length) {
   sortBy(button, initial && ["asc", "desc"].includes(dir) ? dir : button.dataset.type === "number" ? "desc" : "asc");
 }
 filter();
+
+if (location.search) saveState();
