@@ -501,8 +501,8 @@ shinyServer(function(input, output, session) {
   
   # *** Render interactive 3D Plotly Surface ***
   output$plotlyPlot <- renderPlotly({
-    res <- synergyResults()
-    if (is.null(res)) return(NULL)
+    # A NULL plot can still yield an empty widget and a spurious view event.
+    res <- req(synergyResults())
     
     plotly_synergy_surface(
       res, 
@@ -728,11 +728,15 @@ shinyServer(function(input, output, session) {
   })
 
   comparison <- reactive({
-    res <- synergyResults()
-    shiny::validate(need(!is.null(res), "Choose a checkerboard under Data upload."))
+    # Changing sources can invalidate the previous preview before upload
+    # completes. Keep the prompt in the status area, out of plot errors.
+    res <- req(synergyResults())
     compare_models(res, clamp_num(input$comparisonTolerance, 0, 100, 0))
   })
-  output$comparisonStatus <- renderText(comparison_note(comparison()))
+  output$comparisonStatus <- renderText({
+    if (is.null(synergyResults())) return("Choose a checkerboard under Data upload.")
+    comparison_note(comparison())
+  })
   output$comparisonSummary <- renderTable(comparison()$summary, digits = 2)
   output$comparisonWells <- renderTable(comparison()$wells, digits = 3, striped = TRUE)
 

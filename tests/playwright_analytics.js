@@ -130,6 +130,16 @@ const privacyMarker = "UNPUBLISHED_PRIVATE_MARKER";
     await download("#downloadMatrixCSV");
     await wait("web_result_download","output_format","csv");
     assert.equal(await count("web_analysis_complete"),1);
+    // Switching to an empty upload must not log a failed preview or a
+    // successful empty 3D plot, even with the comparison tab open.
+    await tab("Data upload");
+    await page.check('input[name=dataInput][value="2"]');
+    await tab("Data visualization");
+    await tab("Compare models");
+    await page.locator("#comparisonStatus").filter({hasText:"Choose a checkerboard under Data upload."}).waitFor();
+    assert.equal(await page.locator("#downloadReport:visible").count(),0);
+    assert(!events.some(([n,d])=>n==="visualization_view" && d.data_source==="upload"));
+    assert.equal(await count("output_error"),0);
     await tab("Data upload");
     await page.check('input[name=dataInput][value="3"]');
     await page.fill("#myData",fs.readFileSync("antagonism.csv","utf8"));
@@ -151,6 +161,8 @@ const privacyMarker = "UNPUBLISHED_PRIVATE_MARKER";
     await page.locator("#filetable tbody tr").first().waitFor();
     await tab("Data visualization");
     await wait("web_analysis_complete","analysis_type","upload");
+    assert.equal(events.filter(([n,d])=>n==="web_analysis_complete" && d.analysis_type==="upload").length,1);
+    assert(!events.some(([n,d])=>n==="analysis_failed" && d.analysis_type==="upload"));
     await tab("Data upload");
     await page.check('input[name=dataInput][value="3"]');
     await page.fill("#myData",privacyMarker);
