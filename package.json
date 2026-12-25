@@ -4,7 +4,7 @@
   "version": "2.1.5",
   "description": "Browser regression tests for the CheckerBoardR Shiny application",
   "scripts": {
-    "test:unit": "Rscript unit_test.R && Rscript tests/capability_unit_test.R",
+    "test:unit": "Rscript unit_test.R && Rscript tests/capability_unit_test.R && Rscript tests/scientific_regression.R",
     "test:ux:sample-heatmaps": "node tests/playwright_sample_heatmap_ux.js",
     "test:ux:sample-downloads": "node tests/playwright_sample_downloads.js",
     "test:ux:matrix": "node tests/playwright_ux_matrix.js",
@@ -12,8 +12,9 @@
     "test:ux:exports": "node tests/playwright_exports.js",
     "test:ux:plotly-loading": "node tests/playwright_plotly_loading.js",
     "test:ux:catalogue": "node tests/playwright_catalogue.js",
+    "test:ux:scientific": "node tests/playwright_scientific.js",
     "test:ux:upgrades": "node tests/playwright_upgrades_oq.js",
-    "test:mcp": "python3 tests/mcp_integration_test.py",
+    "test:mcp": "python3 tests/mcp_integration_test.py && python3 tests/mcp_units_test.py",
     "test:seo": "node tests/playwright_seo.js"
   },
   "devDependencies": {

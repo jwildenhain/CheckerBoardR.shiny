@@ -16,7 +16,7 @@ get_condition_plot_labels <- function(data_list) {
   list(a = condition_a, b = condition_b, axis_a = axis_a, axis_b = axis_b)
 }
 # Helper to reactively flip x, y, and z dimensions of matrices for custom views
-apply_plot_flips <- function(mat, conc_A, conc_B, flip_x = FALSE, flip_y = FALSE, flip_z = FALSE) {
+apply_plot_flips <- function(mat, conc_A, conc_B, flip_x = FALSE, flip_y = FALSE) {
   if (flip_x) {
     # Reverse columns
     mat <- mat[, ncol(mat):1, drop = FALSE]
@@ -26,10 +26,6 @@ apply_plot_flips <- function(mat, conc_A, conc_B, flip_x = FALSE, flip_y = FALSE
     # Reverse rows
     mat <- mat[nrow(mat):1, , drop = FALSE]
     conc_B <- rev(conc_B)
-  }
-  if (flip_z) {
-    # Negate scores
-    mat <- mat * -1
   }
   return(list(mat = mat, conc_A = conc_A, conc_B = conc_B))
 }
@@ -136,7 +132,7 @@ ggplot_synergy_heatmap <- function(data_list, model_name = "Bliss", orientation 
   conc_B <- data_list$conc_B
   
   # Apply reactive flips
-  flipped <- apply_plot_flips(mat, conc_A, conc_B, flip_x, flip_y, flip_z)
+  flipped <- apply_plot_flips(mat, conc_A, conc_B, flip_x, flip_y)
   mat <- flipped$mat
   
   # Melt the matrix for ggplot
@@ -156,12 +152,13 @@ ggplot_synergy_heatmap <- function(data_list, model_name = "Bliss", orientation 
   uncertainty_display <- if (is.null(uncertainty_display)) "none" else uncertainty_display
   df_long$Label <- ifelse(abs(df_long$Score) < 0.1, sprintf("%.3f", df_long$Score), sprintf("%.2f", df_long$Score))
   if (!is.null(uncertainty) && uncertainty_display %in% c("sem", "ci")) {
-    stat_flipped <- lapply(uncertainty, function(x) apply_plot_flips(x, data_list$conc_A, data_list$conc_B, flip_x, flip_y, FALSE)$mat)
+    # Match dose labels explicitly so rectangular matrices and axis flips agree.
+    wells <- cbind(as.character(df_long$DrugB), as.character(df_long$DrugA))
     if (uncertainty_display == "sem") {
-      df_long$Label <- paste0(df_long$Label, "\n±", sprintf("%.3f", as.vector(t(stat_flipped$sem))))
+      df_long$Label <- paste0(df_long$Label, "\n±", sprintf("%.3f", uncertainty$sem[wells]))
     } else {
-      df_long$Label <- paste0(df_long$Label, "\n[", sprintf("%.3f", as.vector(t(stat_flipped$ci_lower))), ", ",
-                              sprintf("%.3f", as.vector(t(stat_flipped$ci_upper))), "]")
+      df_long$Label <- paste0(df_long$Label, "\n[", sprintf("%.3f", uncertainty$ci_lower[wells]), ", ",
+                              sprintf("%.3f", uncertainty$ci_upper[wells]), "]")
     }
   }
   
@@ -182,10 +179,8 @@ ggplot_synergy_heatmap <- function(data_list, model_name = "Bliss", orientation 
   
   theme_cfg <- get_theme_palette(theme_preset, is_divergent = is_div)
   
-  # Formatting parameters for Z axis/fill scale if flipped
-  scale_formatter <- if (flip_z) abs else identity
-  fill_label <- if (flip_z) paste(cTitle, "(Inverted)") else cTitle
-  df_long$DisplayScore <- if (flip_z) abs(df_long$Score) else df_long$Score
+  # In two dimensions Z inversion reverses the palette, never the measurement.
+  fill_label <- if (flip_z) paste(cTitle, "(reversed colours)") else cTitle
 
   # Construct plot
   p <- ggplot(df_long, aes(x = DrugA, y = DrugB, fill = Score)) +
@@ -199,30 +194,18 @@ ggplot_synergy_heatmap <- function(data_list, model_name = "Bliss", orientation 
     ) +
     theme_cfg$theme
   
-  # Apply color scale
   if (is_div) {
-    # If looking at Antagonism, we reverse the color scaling direction
-    if (orientation == "antagonism") {
-      p <- p + scale_fill_gradient2(
-        low = theme_cfg$colors["high"], 
-        mid = theme_cfg$colors["mid"], 
-        high = theme_cfg$colors["low"], 
-        midpoint = 0,
-        labels = scale_formatter
-      )
-    } else {
-      p <- p + scale_fill_gradient2(
-        low = theme_cfg$colors["low"], 
-        mid = theme_cfg$colors["mid"], 
-        high = theme_cfg$colors["high"], 
-        midpoint = 0,
-        labels = scale_formatter
-      )
-    }
+    reverse <- xor(orientation == "antagonism", flip_z)
+    p <- p + scale_fill_gradient2(
+      low = theme_cfg$colors[if (reverse) "high" else "low"],
+      mid = theme_cfg$colors["mid"],
+      high = theme_cfg$colors[if (reverse) "low" else "high"],
+      midpoint = 0
+    )
   } else {
-    p <- p + scale_fill_gradientn(colors = theme_cfg$colors, labels = scale_formatter)
+    p <- p + scale_fill_gradientn(colors = if (flip_z) rev(theme_cfg$colors) else theme_cfg$colors)
   }
-  
+
   return(p)
 }
 
@@ -258,7 +241,9 @@ ggplot_single_agent_fits <- function(data_list, theme_preset = "Nature") {
   p <- ggplot() +
     geom_line(data = df_fit, aes(x = Concentration, y = Inhibition, color = Agent), linewidth = 1.2) +
     geom_point(data = df_pts, aes(x = Concentration, y = Inhibition, fill = Agent), shape = 21, size = 3, color = "#000000", stroke = 0.8) +
-    facet_wrap(~Agent, scales = "free_x") +
+    facet_wrap(~Agent, scales = "free_x", labeller = as_labeller(setNames(
+      c(condition_labels$axis_a, condition_labels$axis_b),
+      c(condition_labels$a, condition_labels$b)))) +
     labs(
       title = "Single-Agent Dose-Response Fitted Curves",
       x = "Concentration",
@@ -283,7 +268,7 @@ plotly_synergy_surface <- function(data_list, model_name = "Bliss", theme_preset
   conc_B <- data_list$conc_B
   
   # Apply reactive flips
-  flipped <- apply_plot_flips(mat, conc_A, conc_B, flip_x, flip_y, flip_z)
+  flipped <- apply_plot_flips(mat, conc_A, conc_B, flip_x, flip_y)
   mat <- flipped$mat
   conc_A <- flipped$conc_A
   conc_B <- flipped$conc_B
@@ -324,12 +309,11 @@ plotly_synergy_surface <- function(data_list, model_name = "Bliss", theme_preset
     )
   }
   
-  # Generate absolute hover labels to keep numbers positive even when physically inverted
+  # Hover text and surface colours always use the original signed measurements.
   hover_text <- matrix("", nrow = nrow(mat), ncol = ncol(mat))
   for (i in 1:nrow(mat)) {
     for (j in 1:ncol(mat)) {
       orig_val <- mat[i, j]
-      if (flip_z) orig_val <- -orig_val # Reverse negation back to positive for labeling
       hover_text[i, j] <- sprintf(
         "%s: %s<br>%s: %s<br>%s: %.2f",
         condition_labels$a,
@@ -346,20 +330,8 @@ plotly_synergy_surface <- function(data_list, model_name = "Bliss", theme_preset
   eye_y <- camera_zoom * cos(phi_rad) * cos(theta_rad)
   eye_z <- camera_zoom * sin(phi_rad)
   
-  # Dynamically construct z-axis configuration to display positive labels on invert
   zaxis_config <- list(title = cTitle, gridcolor = grid_color, backgroundcolor = bg_color, showbackground = TRUE)
-  if (flip_z) {
-    z_min <- min(mat, na.rm = TRUE)
-    z_max <- max(mat, na.rm = TRUE)
-    ticks <- pretty(c(z_min, z_max), n = 5)
-    ticks <- ticks[ticks >= z_min & ticks <= z_max]
-    if (length(ticks) > 0) {
-      zaxis_config$tickmode <- "array"
-      zaxis_config$tickvals <- ticks
-      zaxis_config$ticktext <- as.character(abs(ticks))
-    }
-    zaxis_config$title <- paste(cTitle, "(Inverted - Positive Effect)")
-  }
+  if (flip_z) zaxis_config$autorange <- "reversed"
 
   p <- plot_ly(
     x = 1:ncol(mat), 
@@ -462,17 +434,15 @@ ggplot_isobologram <- function(data_list, theme_preset = "Nature", title = "", f
                         paste0("≥ ", endpoint_pct, "% inhibition"),
                         paste0("< ", endpoint_pct, "% inhibition"))
 
-  # Reference additivity anchors: prefer FICI endpoint MICs, fall back to fitted EC50s
-  ref_a <- if (!is.null(data_list$FICI$mic_A) && is.finite(data_list$FICI$mic_A)) data_list$FICI$mic_A else NA_real_
-  ref_b <- if (!is.null(data_list$FICI$mic_B) && is.finite(data_list$FICI$mic_B)) data_list$FICI$mic_B else NA_real_
+  # Only measured single-agent doses at this exact endpoint define the line.
+  ref_a <- data_list$FICI$mic_A
+  ref_b <- data_list$FICI$mic_B
+  has_reference <- isTRUE(is.finite(ref_a) & is.finite(ref_b) & ref_a > 0 & ref_b > 0)
   anchor_label <- sprintf("Additivity line (MIC at %s%%)", endpoint_pct)
-  if (!is.finite(ref_a) || !is.finite(ref_b)) {
-    if (!is.null(data_list$single_fit_A) && !is.null(data_list$single_fit_B) &&
-        is.finite(data_list$single_fit_A[3]) && is.finite(data_list$single_fit_B[3])) {
-      ref_a <- data_list$single_fit_A[3]
-      ref_b <- data_list$single_fit_B[3]
-      anchor_label <- "Additivity line (4PL EC50)"
-    }
+  caption <- if (has_reference) {
+    sprintf("Dashed line shows additivity at %s%% inhibition.", endpoint_pct)
+  } else {
+    sprintf("Additivity unavailable. Both agents must reach %s%% inhibition alone.", endpoint_pct)
   }
 
   plot_title <- if (!is.null(title) && nzchar(trimws(title))) {
@@ -487,13 +457,13 @@ ggplot_isobologram <- function(data_list, theme_preset = "Nature", title = "", f
   } else {
     subtitle_parts <- c(subtitle_parts, sprintf("Min FICI not calculable at %s%% endpoint", endpoint_pct))
   }
-  if (is.finite(ref_a) && is.finite(ref_b)) {
+  if (has_reference) {
     subtitle_parts <- c(subtitle_parts, sprintf("%s: %s = %.4g, %s = %.4g", anchor_label, condition_labels$a, ref_a, condition_labels$b, ref_b))
   }
 
   p <- ggplot(grid, aes(x = ConcA, y = ConcB))
 
-  if (is.finite(ref_a) && is.finite(ref_b) && ref_a > 0 && ref_b > 0) {
+  if (has_reference) {
     syn_poly <- data.frame(ConcA = c(0, ref_a, 0), ConcB = c(0, 0, ref_b))
     add_line <- data.frame(x = 0, y = ref_b, xend = ref_a, yend = 0)
     p <- p +
@@ -507,9 +477,11 @@ ggplot_isobologram <- function(data_list, theme_preset = "Nature", title = "", f
   if (length(unique(conc_a)) >= 2 && length(unique(conc_b)) >= 2 &&
       is.finite(z_range[1]) && is.finite(z_range[2]) && z_range[1] < z_range[2]) {
     if (endpoint > z_range[1] && endpoint < z_range[2]) {
+      caption <- c(caption, sprintf("Red contour shows %s%% inhibition.", endpoint_pct))
       p <- p + geom_contour(aes(z = Inhibition), breaks = endpoint, color = "#dc2626", linewidth = 1.1)
     }
     if (abs(endpoint - 0.5) > 0.05 && 0.5 > z_range[1] && 0.5 < z_range[2]) {
+      caption <- c(caption, "Dotted contour shows 50% inhibition.")
       p <- p + geom_contour(aes(z = Inhibition), breaks = 0.5, color = "#64748b", linetype = "dotted", linewidth = 0.8)
     }
   }
@@ -552,7 +524,7 @@ ggplot_isobologram <- function(data_list, theme_preset = "Nature", title = "", f
       x = condition_labels$axis_a,
       y = condition_labels$axis_b,
       fill = "Well response",
-      caption = "Dashed line: Loewe additivity (shaded below = synergy zone). Solid red contour: FICI endpoint; dotted: 50% inhibition."
+      caption = paste(strwrap(paste(caption, collapse = " "), width = 76), collapse = "\n")
     ) +
     theme_cfg$theme +
     theme(
@@ -619,7 +591,7 @@ raw_plot <- function(data_list, model_name = "Bliss", theme_preset = "Nature", t
   conc_B <- data_list$conc_B
   
   # Apply reactive flips
-  flipped <- apply_plot_flips(mat, conc_A, conc_B, flip_x, flip_y, flip_z)
+  flipped <- apply_plot_flips(mat, conc_A, conc_B, flip_x, flip_y)
   mat_flipped <- flipped$mat
   
   # Transpose so that rows of mat_flipped (Drug A) maps to x-axis, and columns (Drug B) to y-axis of persp
@@ -638,6 +610,9 @@ raw_plot <- function(data_list, model_name = "Bliss", theme_preset = "Nature", t
   
   zfacet <- z_t[-1, -1] + z_t[-1, -ncol(z_t)] + z_t[-nrow(z_t), -1] + z_t[-nrow(z_t), -ncol(z_t)]
   
+  # Only the geometry is inverted. Facet colours retain the sign of the score.
+  if (flip_z) z_t <- -z_t
+
   # Robust custom color scaling to prevent NA levels or cut() failures on identical ranges/negative values
   min_z <- min(zfacet, na.rm = TRUE)
   max_z <- max(zfacet, na.rm = TRUE)
@@ -753,7 +728,7 @@ raw_plot <- function(data_list, model_name = "Bliss", theme_preset = "Nature", t
   for (zt in z_ticks) {
     pt <- trans3d(z_corner[1], z_corner[2], zt, p_mat)
     segments(pt$x, pt$y, pt$x - 0.014 * span, pt$y, col = "#475569", lwd = 0.8, xpd = TRUE)
-    lbl <- if (flip_z) abs(zt) else zt
+    lbl <- if (flip_z) -zt else zt
     text(pt$x - 0.022 * span, pt$y, labels = formatC(lbl, digits = 3, format = "fg"),
          cex = 0.68, adj = c(1, 0.5), col = "#1e293b", xpd = TRUE)
   }

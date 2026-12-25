@@ -523,6 +523,7 @@ shinyUI(fluidPage(
         conditionalPanel(
           condition = "input.dataInput == '3'",
           h5("Paste matrix below (columns = Drug A, rows = Drug B):"),
+          helpText("Include column doses in the first row. For row doses, leave the top-left cell empty or label it conc."),
           tags$textarea(id = "myData", rows = 8, cols = 30, ""),
           br(),
           actionButton('clearText_button', 'Clear Field'),
@@ -582,7 +583,7 @@ shinyUI(fluidPage(
         
         checkboxInput("flipDataX", "Flip data by X-axis (Drug A)", FALSE),
         checkboxInput("flipDataY", "Flip data by Y-axis (Drug B)", FALSE),
-        checkboxInput("flipDataZ", "Flip data by Z-axis (Invert)", FALSE),
+        checkboxInput("flipDataZ", "Invert 3D height or reverse heatmap colours", FALSE),
         
         hr(),
         h4("Visualization Engine"),

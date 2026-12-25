@@ -5,11 +5,15 @@
 #
 
 extract_concentration <- function(label) {
-  # Remove non-numeric characters except decimals, negative signs, and numbers
-  val <- as.numeric(gsub("[^0-9.-]", "", label))
-  # Replace NA with 0 if it was a text label like 'control' or empty
-  val[is.na(val)] <- 0
-  return(val)
+  label <- format_concentration_labels(label)
+  label[tolower(label) %in% c("control", "ctrl", "vehicle", "untreated")] <- "0"
+  # Read one complete numeric token, including a signed exponent, before the unit.
+  pattern <- "^([+-]?(?:[0-9]+\\.?[0-9]*|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?)(?:\\s*[[:alpha:]µμ%/][^,;]*)?$"
+  if (anyNA(label) || !all(grepl(pattern, label, perl = TRUE)))
+    stop("Use numeric concentrations with optional units, or a control label.")
+  val <- as.numeric(sub(pattern, "\\1", label, perl = TRUE))
+  if (any(!is.finite(val)) || any(val < 0)) stop("Concentrations must be finite and non-negative.")
+  val
 }
 
 # Restore readable concentration labels after R has made numeric-leading names
@@ -194,20 +198,32 @@ inverse_4pl <- function(y, par) {
   EC50 <- par[3]
   Hill <- par[4]
   
-  # Avoid division by zero and log/power issues
-  diff_y_emin <- y - Emin
-  diff_emax_emin <- Emax - Emin
-  
-  if (abs(diff_y_emin) < 1e-6) diff_y_emin <- 1e-6 * sign(diff_y_emin)
-  if (abs(diff_emax_emin) < 1e-6) diff_emax_emin <- 1e-6 * sign(diff_emax_emin)
-  
-  ratio <- diff_emax_emin / diff_y_emin - 1
-  ratio[ratio <= 0] <- 1e-10
-  
-  d <- EC50 * ratio^(-1 / Hill)
-  # Handle potential NaNs or infinite values
-  d[is.nan(d) | is.infinite(d)] <- 0
-  return(d)
+  # The limiting dose is zero below baseline and infinite at saturation.
+  # Evaluate the power only inside the invertible response interval.
+  dose <- rep(0, length(y))
+  dose[y >= Emax] <- Inf
+  inside <- y > Emin & y < Emax
+  dose[inside] <- EC50 * ((y[inside] - Emin) / (Emax - y[inside]))^(1 / Hill)
+  dose
+}
+
+# Solve all interior wells together. The dose-fraction sum decreases with
+# effect. Bisection also handles jumps at plateaus in monotone interpolation.
+loewe_reference <- function(model_A, model_B, a, b) {
+  target <- function(y) a / model_A$inverse(y) + b / model_B$inverse(y)
+  lo <- rep(-0.2, length(a))
+  hi <- rep(1, length(a))
+  for (step in seq_len(40)) {
+    mid <- (lo + hi) / 2
+    below <- target(mid) > 1
+    lo[below] <- mid[below]
+    hi[!below] <- mid[!below]
+  }
+  effect <- (lo + hi) / 2
+  # A plateau or the physical inhibition ceiling can bound the response
+  # without an exact root. Distinguish these estimates in exports.
+  limited <- abs(target(effect) - 1) > 1e-6
+  list(effect = effect, limited = limited)
 }
 
 # General single-agent modeling function with linear fallback
@@ -228,21 +244,14 @@ get_single_agent_curve <- function(conc, resp, use_fit = TRUE) {
   
   agg_pred_x <- numeric(0)
   agg_pred_y <- numeric(0)
-  agg_inv_x <- numeric(0)
-  agg_inv_y <- numeric(0)
-  
   if (length(c_valid) >= 2) {
     # Predict aggregation: x = conc (c_valid), y = resp (r_valid)
     agg_pred <- aggregate(r_valid, list(c_valid), FUN = mean)
     agg_pred_x <- agg_pred$Group.1
     agg_pred_y <- pmin(1, pmax(-0.2, stats::isoreg(agg_pred_x, agg_pred$x)$yf))
     
-    # Build the inverse from the same monotonic forward curve.
-    agg_inv <- aggregate(agg_pred_x, list(agg_pred_y), FUN = mean)
-    agg_inv_x <- agg_inv$Group.1
-    agg_inv_y <- agg_inv$x
   }
-  
+
   predict_fn <- function(x) {
     if (!is.null(par)) {
       predict_4pl(x, par)
@@ -259,20 +268,20 @@ get_single_agent_curve <- function(conc, resp, use_fit = TRUE) {
   }
   
   inverse_fn <- function(y) {
-    if (!is.null(par)) {
-      inverse_4pl(y, par)
-    } else {
-      # Monotonic linear interpolation fallback
-      if (length(c_valid) >= 2 && length(agg_inv_x) >= 2) {
-        approx(x = agg_inv_x, y = agg_inv_y, xout = y, rule = 2)$y
-      } else if (length(c_valid) >= 1) {
-        rep(c_valid[1], length(y))
-      } else {
-        rep(0, length(y))
-      }
-    }
+    if (!is.null(par)) return(inverse_4pl(y, par))
+    # Beyond the highest measured effect the interpolated curve is flat.
+    # Interpolate on the actual segment, including either side of a plateau.
+    if (!length(agg_pred_y)) return(ifelse(y <= r_valid[1], 0, Inf))
+    k <- findInterval(y, agg_pred_y)
+    dose <- rep(Inf, length(y))
+    dose[k == 0] <- 0
+    interior <- k > 0 & k < length(agg_pred_y)
+    i <- k[interior]
+    fraction <- (y[interior] - agg_pred_y[i]) / (agg_pred_y[i+1] - agg_pred_y[i])
+    dose[interior] <- agg_pred_x[i] + fraction * (agg_pred_x[i+1] - agg_pred_x[i])
+    dose
   }
-  
+
   list(predict = predict_fn, inverse = inverse_fn, par = par)
 }
 
@@ -298,8 +307,8 @@ calculate_synergy <- function(xx, data_type = "viability", use_fit = TRUE, contr
   rownames(original_I_matrix) <- rownames(I_matrix) <- rownames(V_matrix) <- y_names
   conc_A <- extract_concentration(x_names)
   conc_B <- extract_concentration(y_names)
-  zero_A <- which(abs(conc_A) < sqrt(.Machine$double.eps))
-  zero_B <- which(abs(conc_B) < sqrt(.Machine$double.eps))
+  zero_A <- which(conc_A == 0)
+  zero_B <- which(conc_B == 0)
   if (length(zero_A) != 1 || length(zero_B) != 1)
     stop("Exactly one zero-concentration row and column are required.")
   zero_col <- zero_A[[1]]
@@ -359,13 +368,11 @@ calculate_synergy <- function(xx, data_type = "viability", use_fit = TRUE, contr
   # Initialize output matrices
   hsa_scores <- matrix(0, nr, nc, dimnames = dimnames(I_matrix))
   bliss_scores <- matrix(0, nr, nc, dimnames = dimnames(I_matrix))
-  loewe_scores <- matrix(0, nr, nc, dimnames = dimnames(I_matrix))
   zip_scores <- matrix(0, nr, nc, dimnames = dimnames(I_matrix))
   consensus_scores <- matrix(0, nr, nc, dimnames = dimnames(I_matrix))
   
   hsa_expected <- matrix(0, nr, nc, dimnames = dimnames(I_matrix))
   bliss_expected <- matrix(0, nr, nc, dimnames = dimnames(I_matrix))
-  loewe_expected <- matrix(0, nr, nc, dimnames = dimnames(I_matrix))
   zip_expected <- matrix(0, nr, nc, dimnames = dimnames(I_matrix))
   zip_fitted <- matrix(0, nr, nc, dimnames = dimnames(I_matrix))
   
@@ -399,47 +406,17 @@ calculate_synergy <- function(xx, data_type = "viability", use_fit = TRUE, contr
       zip_fitted[j, i] <- combination_fit
       zip_scores[j, i] <- if (is_single_agent) 0 else combination_fit - E_zip
       
-      # 4. Loewe Model (using Combination Index)
-      if (i == zero_col && j == zero_row) {
-        loewe_scores[j, i] <- 0
-        loewe_expected[j, i] <- 0
-      } else if (i == zero_col) {
-        loewe_scores[j, i] <- 0
-        loewe_expected[j, i] <- Ib
-      } else if (j == zero_row) {
-        loewe_scores[j, i] <- 0
-        loewe_expected[j, i] <- Ia
-      } else {
-        # Determine the single-agent doses required to achieve the observed effect 'obs'
-        D_A <- model_A$inverse(obs)
-        D_B <- model_B$inverse(obs)
-        
-        # Avoid division by zero if single agent cannot achieve 'obs'
-        if (D_A <= 0) D_A <- 1e10
-        if (D_B <= 0) D_B <- 1e10
-        
-        # Determine expected effect (where CI = 1)
-        # Root finding for expected effect under Loewe additivity
-        loewe_root_fn <- function(y) {
-          da_Da <- d_A / model_A$inverse(y)
-          db_Db <- d_B / model_B$inverse(y)
-          # Treat boundary and divide-by-zero safely
-          da_Da[is.na(da_Da) | is.infinite(da_Da)] <- 1e10
-          db_Db[is.na(db_Db) | is.infinite(db_Db)] <- 1e10
-          da_Da + db_Db - 1
-        }
-        
-        expected_y <- tryCatch({
-          uniroot(loewe_root_fn, interval = c(-0.2, 1.0), extendInt = "yes")$root
-        }, error = function(e) {
-          # Fallback expectation to average single-agent curves
-          0.5 * (Ia + Ib)
-        })
-        loewe_expected[j, i] <- expected_y
-        loewe_scores[j, i] <- obs - expected_y
-      }
     }
   }
+
+  # Single-agent axes are their own reference. Only positive pairs require solving.
+  interior <- which(row(I_matrix) != zero_row & col(I_matrix) != zero_col, arr.ind = TRUE)
+  solution <- loewe_reference(model_A, model_B, conc_A[interior[,2]], conc_B[interior[,1]])
+  loewe_expected <- I_matrix
+  loewe_expected[interior] <- solution$effect
+  loewe_scores <- I_matrix - loewe_expected
+  loewe_limited <- matrix(FALSE, nr, nc, dimnames = dimnames(I_matrix))
+  loewe_limited[interior] <- solution$limited
 
   consensus_expected <- pmax(hsa_expected, bliss_expected, loewe_expected)
   consensus_scores <- I_matrix - consensus_expected
@@ -467,7 +444,7 @@ calculate_synergy <- function(xx, data_type = "viability", use_fit = TRUE, contr
     
     HSA = list(scores = hsa_scores, expected = hsa_expected),
     Bliss = list(scores = bliss_scores, expected = bliss_expected),
-    Loewe = list(scores = loewe_scores, expected = loewe_expected),
+    Loewe = list(scores = loewe_scores, expected = loewe_expected, limited = loewe_limited),
     ZIP = list(scores = zip_scores, expected = zip_expected, fitted = zip_fitted),
     Consensus = list(scores = consensus_scores, expected = consensus_expected),
     FICI = list(index = fici_matrix, minimum = minimum_fici,
@@ -596,6 +573,7 @@ calculate_replicate_synergy <- function(matrices, data_type = "viability", use_f
       result[[model]][[metric]] <- statistics[[model]][[metric]]$mean
     }
   }
+  result$Loewe$limited <- Reduce(`|`, lapply(replicate_results, function(r) r$Loewe$limited))
   result$replicate_statistics <- statistics
   result
 }
@@ -664,6 +642,7 @@ build_matrix_export <- function(result) {
     path <- paths[[column_name]]
     exported[[column_name]] <- at_cells(result[[path[[1]]]][[path[[2]]]])
   }
+  exported$Loewe_limited <- at_cells(result$Loewe$limited)
   exported$FICI <- at_cells(result$FICI$index)
   exported$FICI_endpoint <- result$FICI$endpoint
   exported$FICI_minimum <- result$FICI$minimum

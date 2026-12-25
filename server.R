@@ -76,6 +76,28 @@ standardize_checkerboard_labels <- function(data) {
   data
 }
 
+# Labelled grids start with an empty corner or a row heading (e.g. "conc").
+# A header consisting only of doses has no row-label column.
+parse_pasted_grid <- function(text, sep) {
+  raw <- read.table(text = text, sep = sep, header = FALSE, colClasses = "character",
+                    quote = '"', comment.char = "", strip.white = TRUE, na.strings = NULL,
+                    check.names = FALSE, row.names = NULL, fill = FALSE)
+  if (nrow(raw) < 3 || ncol(raw) < 2) stop("Paste a concentration header and at least two rows.")
+  header <- unlist(raw[1, ], use.names = FALSE)
+  labelled <- !grepl("^(X?[+.0-9]|control$|ctrl$|untreated$|vehicle$)", header[1], ignore.case = TRUE)
+  values <- raw[-1, , drop = FALSE]
+  if (labelled) {
+    rownames(values) <- values[[1]]
+    values <- values[-1]
+    header <- header[-1]
+  } else {
+    rownames(values) <- NULL
+  }
+  names(values) <- header
+  values[] <- lapply(values, as.numeric)
+  values
+}
+
 shinyServer(function(input, output, session) {
   published <- published_example(input, output, session)
 
@@ -284,24 +306,9 @@ shinyServer(function(input, output, session) {
         
         data <- as.data.frame(mat)
       } else {
-        # 3. Delimited Matrix fallback
-        tmp <- matrix(strsplit(raw_txt, "\n")[[1]])
         mySep <- switch(input$fileSepP, '1' = ",", '2' = "\t", '3' = ";")
-        
-        myColnames <- strsplit(tmp[1], mySep)[[1]]
-        data <- matrix(0, length(tmp) - 1, length(myColnames))
-        colnames(data) <- myColnames
-        
-        for (i in 2:length(tmp)) {
-          myRow <- as.numeric(strsplit(paste(tmp[i], mySep, mySep, sep = ""), mySep)[[1]])
-          data[i - 1, ] <- myRow[1:ncol(data)]
-        }
-        
-        data <- data.frame(data, check.names = FALSE)
-        if (is.na(as.numeric(data[1, 1])) || all(data[, 1] == seq_len(nrow(data)))) {
-          rownames(data) <- data[, 1]
-          data <- data[, -1]
-        }
+        # trimws() would remove the empty corner from tab-separated grids.
+        data <- parse_pasted_grid(input$myData, mySep)
       }
     }
     
@@ -674,6 +681,8 @@ shinyServer(function(input, output, session) {
     fici_clause <- if (is.finite(res$FICI$minimum)) {
       sprintf("Minimum FICI (Sigma-FIC) at the %.0f%% inhibition endpoint was %.3f (%s).",
               100 * res$FICI$endpoint, res$FICI$minimum, tolower(res$FICI$interpretation))
+    } else if (is.finite(res$FICI$mic_A) && is.finite(res$FICI$mic_B)) {
+      sprintf("No combination well reached the %.0f%% inhibition endpoint.", 100 * res$FICI$endpoint)
     } else {
       sprintf("Minimum FICI was not calculable at the %.0f%% inhibition endpoint because at least one single agent did not reach the threshold.",
               100 * res$FICI$endpoint)
@@ -689,16 +698,20 @@ shinyServer(function(input, output, session) {
     } else {
       ""
     }
+    metric <- selected$title
+    limit_clause <- if (grepl("^(Loewe|Consensus)", metric) && any(res$Loewe$limited)) {
+      sprintf(" The Loewe estimate was limited by a response boundary in %d wells.", sum(res$Loewe$limited))
+    } else ""
     sprintf(
       paste0(
         "Drug combination effects between %s and %s were analyzed using CheckerBoardR v2.1.5 ",
         "(https://checkerboardr.chemgrid.org/; https://github.com/jwildenhain/CheckerBoardR.shiny). ",
-        "%s Combination interaction landscapes were quantified with the %s model ",
-        "(grid mean %.3f; peak %.3f; minimum %.3f; baseline correction: %s). %s%s"
+        "%s The %s matrix was summarized on a fractional scale ",
+        "across the full grid (mean %.3f, maximum %.3f, minimum %.3f). Baseline correction was %s.%s %s%s"
       ),
-      condition_a, condition_b, fit_clause, input$synergyModel,
+      condition_a, condition_b, fit_clause, metric,
       mean(scores, na.rm = TRUE), max(scores, na.rm = TRUE), min(scores, na.rm = TRUE),
-      res$baseline_method, fici_clause, rep_clause
+      res$baseline_method, limit_clause, fici_clause, rep_clause
     )
   })
 

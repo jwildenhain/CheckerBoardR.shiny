@@ -64,9 +64,21 @@ def parse_xml_payload(xml_str):
         "settings": settings
     }
 
-def _parse_conc(label):
-    cleaned = re.sub(r"[^0-9eE.+-]", "", str(label).strip())
-    return float(cleaned) if cleaned else 0.0
+def _parse_axis(labels):
+    doses, units = [], set()
+    for label in labels:
+        token = label.strip()
+        if token.lower() in {"control", "ctrl", "untreated", "vehicle"}:
+            token = "0"
+        match = re.fullmatch(r"X?([+]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)\s*([^\d\s.+-].*)?", token)
+        if not match or not math.isfinite(float(match[1])):
+            raise ValueError(f"Invalid concentration label: {label}")
+        doses.append(float(match[1]))
+        if match[2]:
+            units.add(match[2])
+    if len(units) > 1:
+        raise ValueError("Use one concentration unit per axis")
+    return doses, next(iter(units), "")
 
 def _derive_names_from_filename(input_path):
     stem = os.path.splitext(os.path.basename(input_path))[0]
@@ -96,18 +108,19 @@ def parse_delimited_file(input_path, drug_a=None, drug_b=None, data_type="viabil
         rows = [row for row in csv.reader(fh, delimiter=delimiter) if any(cell.strip() for cell in row)]
     if len(rows) < 3 or len(rows[0]) < 3:
         raise ValueError("Delimited checkerboard file must include a concentration header row, concentration first column, and at least a 2x2 numeric grid")
-    concentrations_a = [_parse_conc(cell) for cell in rows[0][1:]]
-    concentrations_b = []
+    concentrations_a, unit_a = _parse_axis(rows[0][1:])
+    concentrations_b, unit_b = _parse_axis([row[0] for row in rows[1:]])
     matrix = []
     for row in rows[1:]:
-        if len(row) < len(concentrations_a) + 1:
+        if len(row) != len(concentrations_a) + 1:
             raise ValueError("Inconsistent column count in delimited checkerboard file")
-        concentrations_b.append(_parse_conc(row[0]))
         matrix.append([float(cell.strip()) for cell in row[1:len(concentrations_a) + 1]])
     inferred_a, inferred_b = _derive_names_from_filename(input_path)
     return {
         "drug_a": drug_a or inferred_a,
         "drug_b": drug_b or inferred_b,
+        "unit_a": unit_a,
+        "unit_b": unit_b,
         "concentrations_a": concentrations_a,
         "concentrations_b": concentrations_b,
         "data_type": data_type,
@@ -172,6 +185,8 @@ def execute_synergy_R(params, output_path):
         raise ValueError("Concentrations and matrix values must be numeric")
     r_drug_a = json.dumps(drug_a)
     r_drug_b = json.dumps(drug_b)
+    r_unit_a = json.dumps(str(params.get("unit_a", "uM")))
+    r_unit_b = json.dumps(str(params.get("unit_b", "uM")))
     r_data_type, r_model, r_engine = map(json.dumps, (data_type, synergy_model, plot_engine))
     r_theme, r_orientation, r_baseline = map(json.dumps, (theme_preset, orientation, baseline_method))
     r_title = json.dumps(f"{drug_a} + {drug_b} Synergy")
@@ -198,8 +213,8 @@ conc_a <- c({", ".join(map(str, conc_a))})
 conc_b <- c({", ".join(map(str, conc_b))})
 
 xx <- matrix(flat_vals, nrow = length(conc_b), ncol = length(conc_a), byrow = TRUE)
-colnames(xx) <- paste0(conc_a, "uM")
-rownames(xx) <- paste0(conc_b, "uM")
+colnames(xx) <- paste0(conc_a, {r_unit_a})
+rownames(xx) <- paste0(conc_b, {r_unit_b})
 xx <- as.data.frame(xx)
 
 res <- calculate_synergy(
@@ -213,6 +228,8 @@ res <- calculate_synergy(
 )
 res$condition_A <- {r_drug_a}
 res$condition_B <- {r_drug_b}
+if (nzchar({r_unit_a})) res$axis_label_A <- paste0(res$condition_A, " (", {r_unit_a}, ")")
+if (nzchar({r_unit_b})) res$axis_label_B <- paste0(res$condition_B, " (", {r_unit_b}, ")")
 
 # Output summary stats
 scores <- if ({r_model} == "Data") res$raw_inhibition else res[[{r_model}]]$scores
@@ -221,12 +238,15 @@ min_score <- min(scores, na.rm = TRUE)
 mean_score <- mean(scores, na.rm = TRUE)
 
 cat("STATS_START\\n")
-fici_value <- if (is.finite(res$FICI$minimum)) sprintf("%.4f", res$FICI$minimum) else "null"
-cat(sprintf('{{"max_synergy": %.4f, "min_synergy": %.4f, "mean_synergy": %.4f, "minimum_fici": %s, "fici_interpretation": "%s", "fici_endpoint": %.4f, "drug_a_ic50": "%s", "drug_b_ic50": "%s"}}\\n',
-            max_score, min_score, mean_score, fici_value,
-            res$FICI$interpretation, res$FICI$endpoint,
-            if (!is.null(res$single_fit_A)) sprintf("%.4f", res$single_fit_A[3]) else "N/A",
-            if (!is.null(res$single_fit_B)) sprintf("%.4f", res$single_fit_B[3]) else "N/A"))
+cat(jsonlite::toJSON(list(
+  max_synergy = max_score, min_synergy = min_score, mean_synergy = mean_score,
+  minimum_fici = res$FICI$minimum, fici_interpretation = res$FICI$interpretation,
+  fici_endpoint = res$FICI$endpoint,
+  drug_a_ic50 = if (!is.null(res$single_fit_A)) sprintf("%.4f", res$single_fit_A[3]) else "N/A",
+  drug_b_ic50 = if (!is.null(res$single_fit_B)) sprintf("%.4f", res$single_fit_B[3]) else "N/A",
+  dose_labels_a = colnames(res$raw_inhibition), dose_labels_b = rownames(res$raw_inhibition),
+  loewe_limited_wells = sum(res$Loewe$limited)
+), auto_unbox = TRUE, digits = 8, na = "null"), "\\n")
 cat("STATS_END\\n")
 
 # Render plot
@@ -434,11 +454,12 @@ def main():
                             f"Max Synergy: {stats.get('max_synergy')}\n"
                             f"Max Antagonism: {stats.get('min_synergy')}\n"
                             f"Mean Grid Score: {stats.get('mean_synergy')}\n"
+                            f"Loewe wells limited by response boundaries: {stats.get('loewe_limited_wells')}\n"
                             f"Minimum FICI: {stats.get('minimum_fici')}\n"
                             f"FICI Interpretation: {stats.get('fici_interpretation')}\n"
                             f"FICI Endpoint: {stats.get('fici_endpoint')}\n"
-                            f"Drug A IC50 (Fitted 4PL): {stats.get('drug_a_ic50')}\n"
-                            f"Drug B IC50 (Fitted 4PL): {stats.get('drug_b_ic50')}\n"
+                            f"Drug A IC50 (Fitted 4PL): {stats.get('drug_a_ic50')} {parsed_data.get('unit_a', 'uM')}\n"
+                            f"Drug B IC50 (Fitted 4PL): {stats.get('drug_b_ic50')} {parsed_data.get('unit_b', 'uM')}\n"
                         )
                         
                         response = {

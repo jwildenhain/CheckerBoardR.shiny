@@ -14,6 +14,14 @@ TyersChem2 development deployment: http://checkerboardr.198.58.117.28.nip.io/
 ![CheckerBoardR 3D Plotly Synergy Surface](screenshot_3d_plotly.png)
 ![CheckerBoardR 2D Bliss Synergy Heatmap](www/checkerboardr-synergy-heatmap.png)
 
+## Interpreting the corrected calculations
+
+The Loewe reference solves the dose-fraction equation using the fitted or interpolated single-agent curves. The solver bounds inhibition between −0.2 and 1. A plateau or response boundary can prevent an exact solution. The matrix export marks these estimates in `Loewe_limited`, including wells limited in any replicate. Recalculate earlier Loewe and Consensus results before using them in a report.
+
+Heatmap inversion reverses the colours. In 3D it reverses the height axis. Scores, intervals and exported measurements retain their original signs. The methods paragraph describes the selected matrix on the fractional scale.
+
+For pasted CSV, TSV or semicolon-separated data, include column doses in the first row and label the corner `conc` or leave it empty when the first column contains row doses. Scientific notation is accepted. MCP CSV imports preserve a separate unit for each axis and reject mixed units within one axis.
+
 ## Published checkerboards
 
 The [production catalogue](https://checkerboardr.chemgrid.org/catalogue/index.html) contains 396 dose-response matrices from five experimental studies. Search by compound, cell line, author, published interaction, or recalculated Bliss result. Each page links the original paper and source data, describes the assay and extraction, and offers a CSV and a preloaded CheckerBoardR visualization. **Edit measurements** changes a session copy and recalculates the plots.
@@ -108,7 +116,7 @@ The built-in [CheckerBoardR GitHub Wiki](https://github.com/jwildenhain/CheckerB
 * **3D Interactive Plotly Surface:** Features dynamic 3D camera controls (Rotation/Azimuth, Elevation, Zoom/Distance) to allow researchers to view and export figures at identical angles.
 * **2D ggplot Heatmap:** A beautifully formatted, contoured grid heatmap with exact text score annotations and clear legends.
 * **1D Single-Agent Fit Curves:** Side-by-side dose-response curve fits for quick visual inspection.
-* **2D Isobologram (MIC / Endpoint Contour):** Plots observed endpoint contours against the Loewe additivity reference line, highlighting the synergy zone and minimum FICI well.
+* **2D Isobologram (MIC / Endpoint Contour):** Plots the selected inhibition contour. The additivity line and shading appear only when both single agents reach that same endpoint. The minimum FICI well is marked when available.
 * **Classic 3D persp Fallback (Base R):** Uses your publication-ready Blue-Green-Yellow gradient color scheme with angle-aware projected axis labels that stay clear of concentration ticks.
 * **Ready-to-Cite Methods Paragraph:** Auto-generates and copies a reproducible Materials & Methods summary citing the exact active model, curve-fitting mode, baseline settings, and FICI result.
 * **Style Guide Presets:** Integrates **Nature (Classic Grey/Arial)**, **Science (High-Contrast White/Helvetica)**, **The Economist (Sleek Blue/Trebuchet MS)**, and **Financial Times (Warm Salmon/Georgia)** style templates.
