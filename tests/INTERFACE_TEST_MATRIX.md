@@ -20,6 +20,7 @@ Use this list for each release candidate. Record the deployed URL, commit, brows
 | UX-12 | FICI analysis | Endpoint summary and matrix export | Minimum FICI, interpretation and selected endpoint are displayed; CSV contains the FICI matrix and audit fields | `npm run test:ux:capabilities` |
 | UX-13 | Model comparison and figure builder | Default, changed tolerance, invalid panel count, optional models, edited publication and archive | Interior summaries, editable SVG, vector PDF, offline report replay, archive isolation | `npm run test:ux:comparison` |
 | UX-14 | MCP comparison and data transport | JSON, XML, CSV, labels, rejected fields and replay | Fixed interpreter command, JSON payload, literal text, validation before R startup, matching CSV and SVG labels | `npm run test:mcp` |
+| UX-15 | MCP usage | Stdio dispatch, Unix datagrams and mocked GA4 | One start and outcome, files on success only, private fields excluded, stable anonymous IDs and no effect on results during outages | `python3 tests/mcp_usage_test.py` |
 
 ## Numerical and manual release checks
 

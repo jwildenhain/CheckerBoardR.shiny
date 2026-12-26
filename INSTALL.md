@@ -118,7 +118,7 @@ Restart the MCP client and check that it lists both tools.
 - `calculate_synergy_from_csv` reads a local CSV, TSV or TAB matrix directly. Supply absolute input and output paths. Keep units consistent within each axis. The two axes may use different units.
 - `calculate_synergy_mcp` accepts a JSON or XML payload and an absolute output path.
 
-Both tools support PNG plots, shared-scale SVG/PDF figures and offline HTML reports. See [comparison arguments and replay](README.md#mcp-comparison-exports). Keep `mcp_runner.R`, `Comparison.R`, `ReportPlots.R`, `AnalysisReport.R`, `SynergyCalculations.R` and `Make3DPlotFunctions.R` alongside the Python server. Install `svglite` for editable SVG and report generation. PDF requires R with Cairo support.
+Both tools support PNG plots, shared-scale SVG/PDF figures and offline HTML reports. See [comparison arguments and replay](README.md#mcp-comparison-exports). Keep `mcp_usage.py`, `mcp_runner.R`, `Comparison.R`, `ReportPlots.R`, `AnalysisReport.R`, `SynergyCalculations.R` and `Make3DPlotFunctions.R` alongside the Python server. Install `svglite` for editable SVG and report generation. PDF requires R with Cairo support.
 
 For PNG plots, use the following engines. Choose `2d_ggplot` for heatmaps, `1d_curves` for single-agent curves, `2d_isobologram` for the endpoint view or `3d_base` for a static 3D surface. Use Shiny for interactive Plotly. See [MCP setup and LLM workflow](https://github.com/jwildenhain/CheckerBoardR.shiny/wiki/MCP-setup-and-LLM-workflow) for examples.
 
@@ -128,7 +128,23 @@ Run the MCP checks from the repository root.
 python3 tests/mcp_integration_test.py
 python3 tests/mcp_units_test.py
 python3 tests/mcp_comparison_test.py
+python3 tests/mcp_usage_test.py
 ```
+
+### Optional production MCP analytics
+
+A standard clone requires no analytics credentials. Only install the relay on a managed Linux host where users have been informed of collection. The supplied systemd units assume a root-owned application in `/srv/shiny-server/checkerboardr`, with an MCP launcher in group `shiny`. Set the relay's `EnvironmentFile` to the operator-managed GA4 Measurement Protocol configuration for this property. The supplied path points to the shared ChemGrid analytics configuration. It must provide `GA4_MEASUREMENT_ID` and `GA4_API_SECRET` to systemd. Keep it outside the repository and the web root, readable only by the administrator. Never put credentials in MCP arguments or the launcher environment.
+
+```bash
+sudo install -m 0644 deploy/checkerboardr-metrics.{service,socket} /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now checkerboardr-metrics.socket
+sudo systemctl start checkerboardr-metrics.service
+```
+
+The socket accepts local datagrams only. The isolated service owns a persistent random salt. Keep its state across upgrades to preserve anonymous client estimates. By default the installation counts as one client. For multiple trusted launchers, provision a distinct random 32-character lowercase hex value per launcher in `CHECKERBOARDR_MCP_CLIENT_ID`. Generate it once with `python3 -c 'import secrets; print(secrets.token_hex(16))'`. Never use a person’s name or email. The relay sends a salted pseudonym. Set `CHECKERBOARDR_MCP_ANALYTICS=off` on a launcher to opt out.
+
+Restart the relay after changing the service code and restart long-running MCP clients after updating the tool code. Check `journalctl -u checkerboardr-metrics.service` for delivery errors. For an intentional live verification only, set `CHECKERBOARDR_MCP_VERIFY=1` on the launcher and use a bundled sample. Check Realtime for the events and parameters described in the [MCP usage guide](README.md#mcp-usage). Automated tests use a private test socket or disable tracking. They require Unix socket support. To disable host collection, stop both units and disable the socket. The Shiny app and the public gateway run independently.
 
 ## 6. Test installation
 

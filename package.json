@@ -16,7 +16,7 @@
     "test:ux:comparison": "node tests/playwright_comparison.js",
     "test:ux:scientific": "node tests/playwright_scientific.js",
     "test:ux:upgrades": "node tests/playwright_upgrades_oq.js",
-    "test:mcp": "python3 tests/mcp_integration_test.py && python3 tests/mcp_units_test.py && python3 tests/mcp_comparison_test.py",
+    "test:mcp": "python3 tests/mcp_integration_test.py && python3 tests/mcp_units_test.py && python3 tests/mcp_comparison_test.py && python3 tests/mcp_usage_test.py",
     "test:seo": "node tests/playwright_seo.js"
   },
   "devDependencies": {

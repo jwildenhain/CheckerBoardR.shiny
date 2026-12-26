@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import json
+import os
 import pathlib
 import subprocess
 import tempfile
@@ -13,7 +14,7 @@ def exchange(messages):
         ["python3", str(SERVER)],
         input="".join(json.dumps(message) + "\n" for message in messages),
         text=True,
-        capture_output=True,
+        capture_output=True, env={**os.environ, "CHECKERBOARDR_MCP_ANALYTICS": "off"},
         timeout=180,
         check=False,
     )

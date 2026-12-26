@@ -95,6 +95,21 @@ python3 catalogue/render.py
 Rscript tests/catalogue_data.R
 ```
 
+## MCP usage
+
+Production CheckerBoardR sends counters for its two stdio tools to the shared ChemGrid GA4 property. Use `app_name=checkerboardr` and `interface=mcp`. Standalone installations do not send analytics unless a local relay is installed. [Setup and opt-out](INSTALL.md#optional-production-mcp-analytics).
+
+| Event | Count |
+|---|---|
+| `mcp_usage_start` | Each supported tool call, including invalid requests |
+| `mcp_usage_complete` | Successful analysis with output written |
+| `mcp_usage_failed` | Failed call, grouped by validation, calculation, timeout, I/O or other cause |
+| `mcp_usage_file` | One generated PNG, SVG, PDF or offline HTML report per success |
+
+The Monday report estimates clients using Total users on starts. A shared launcher may represent several people. Count files by output format. Count reference models and selected comparison panels on completions. For mean processing time, divide summed `duration_ms` by the event count for the same outcome. Use `usage_source=production` to separate normal traffic from `verification`. Discovery, unknown tools and reading an offline report do not count. Delivery is best effort. A missing event can indicate interrupted work or dropped analytics.
+
+Only fixed tool, format, model, engine, source and outcome categories, timing and a pseudonymous client ID are sent. The relay never receives matrices, compound names, file paths, figure titles, results or error messages. The Python tool and R calculation do not need Analytics credentials.
+
 ## Website analytics
 
 CheckerBoardR loads [one site-specific tracker](www/checkerboard-analytics.js) on the Shiny app, catalogue, dataset pages, guide and FICI calculator. It replaces the generic Shiny listener on this host. It preserves the CheckerBoardR and central ChemGRID GA4 destinations and the shared weekly event names. Filter the shared property by hostname `checkerboardr.chemgrid.org` and interface `web`. The MCP gateway is separate.

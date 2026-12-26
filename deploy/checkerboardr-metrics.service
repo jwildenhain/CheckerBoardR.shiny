@@ -1,0 +1,25 @@
+[Unit]
+Description=CheckerBoardR MCP usage delivery to shared ChemGrid GA4
+Requires=checkerboardr-metrics.socket
+After=network-online.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=checkerboardr-metrics
+StateDirectoryMode=0700
+EnvironmentFile=/etc/boxplotr-mcp/analytics.env
+ExecStart=/usr/bin/python3 -EsB /srv/shiny-server/checkerboardr/mcp_metrics_relay.py
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+MemoryMax=96M

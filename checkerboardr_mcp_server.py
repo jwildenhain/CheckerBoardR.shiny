@@ -8,6 +8,8 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
+import mcp_usage
 import xml.etree.ElementTree as ET
 
 def log(msg):
@@ -392,8 +394,12 @@ def main():
                 tool_name = params.get("name")
                 arguments = params.get("arguments", {})
                 
-                if tool_name in {"calculate_synergy_mcp", "calculate_synergy_from_csv"}:
+                if tool_name in mcp_usage.TOOLS:
+                    started = time.monotonic()
+                    mcp_usage.emit(tool_name, arguments, "start", started)
                     try:
+                        if not isinstance(arguments, dict):
+                            raise ValueError("Expected a tool arguments object")
                         output_path = arguments.get("output_path")
                         if not isinstance(output_path, str) or not os.path.isabs(output_path):
                             raise ValueError("output_path must be a non-empty absolute path")
@@ -462,7 +468,27 @@ def main():
                                 "isError": False
                             }
                         }
+                        settings = parsed_data.get("settings", {})
+                        options = arguments.get("figure")
+                        if options is None:
+                            options = settings.get("figure")
+                        panels = None
+                        if "wells_pp" in stats["comparison"]:
+                            panels = (options or {}).get("models", FIGURE_DEFAULTS["models"])
+                        mcp_usage.emit(tool_name, arguments, "complete", started,
+                                       settings=settings, panels=panels)
                     except Exception as e:
+                        if isinstance(e, subprocess.TimeoutExpired):
+                            cause = "timeout"
+                        elif isinstance(e, OSError):
+                            cause = "io"
+                        elif isinstance(e, (ValueError, TypeError, KeyError, IndexError, ET.ParseError)):
+                            cause = "validation"
+                        elif isinstance(e, RuntimeError):
+                            cause = "calculation"
+                        else:
+                            cause = "other"
+                        mcp_usage.emit(tool_name, arguments, cause, started)
                         response = {
                             "jsonrpc": "2.0",
                             "id": msg_id,

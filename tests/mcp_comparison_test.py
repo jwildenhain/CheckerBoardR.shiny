@@ -1,6 +1,7 @@
 """Exercise both stdio tools, literal data transport and analysis replay."""
 import copy
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -83,7 +84,7 @@ with tempfile.TemporaryDirectory() as directory:
         call(5, "unsupported", dict(input_path=str(ROOT / "antagonism.csv")))]
     run = subprocess.run([sys.executable, str(ROOT / "checkerboardr_mcp_server.py")],
                          cwd=folder, input="".join(json.dumps(m)+"\n" for m in messages),
-                         text=True, capture_output=True, check=True, timeout=180)
+                         text=True, capture_output=True, env={**os.environ, "CHECKERBOARDR_MCP_ANALYTICS": "off"}, check=True, timeout=180)
     replies = [json.loads(line)["result"] for line in run.stdout.splitlines()]
     assert len(replies) == len(messages)
     for tool in replies[0]["tools"]:

@@ -1,0 +1,11 @@
+[Unit]
+Description=CheckerBoardR local MCP usage counter
+
+[Socket]
+ListenDatagram=/run/checkerboardr-metrics.sock
+SocketGroup=shiny
+SocketMode=0660
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target
